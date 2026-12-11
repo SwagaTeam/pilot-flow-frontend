@@ -124,6 +124,15 @@ npm run smoke:api
 
 `smoke:api` входит через локальный Keycloak и проверяет все 45 операций на настоящей БД: редактирование и удаления, устаревший ETag, отказ анонимному запросу, фиксацию, fork и 8 PDF-ответов. Создаёт отдельный анализ с названием `MVP smoke ...` и сохраняет его для просмотра через интерфейс. Не запускается против удалённых серверов. Результат с идентификаторами находится в `.local/smoke-result.json`, без паролей и токенов.
 
+## Непрерывная интеграция и доставка
+
+CI и CD настроены на GitHub Actions:
+
+- **CI** (`.github/workflows/ci.yml`) запускается на каждый пул-реквест и пуш в `main`: установка зависимостей (`npm ci`), `npm run format:check`, `npm test` и `npm run build`.
+- **CD** (`.github/workflows/cd.yml`) запускается на пуш в `main` (или вручную): собирает production-билд в `Dockerfile` и публикует образ в GitHub Container Registry под тегами `latest` и `{sha}`.
+
+Docker-образ (`Dockerfile`) — многоступенчатый: `node:24-alpine` выполняет `npm ci` и `npm run build`, затем `nginx:1.27-alpine` раздаёт собранный бандл из `dist/pilot-flow/browser`. `nginx.conf` включает SPA-fallback на `index.html` и имutable-кэш для хэшированных ассетов. Образ публикуется как `ghcr.io/{owner}/pilot-flow-frontend`.
+
 ## Структура и контракт
 
 - `src/app/core` — HTTP-клиент, сессия, конфигурация, загрузка согласованной ревизии и состояние анализа.
