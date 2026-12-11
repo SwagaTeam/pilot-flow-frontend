@@ -109,6 +109,10 @@
       <p>Без объяснения сохранить окончательный выбор нельзя.</p>
     </div>
   }
+  <pf-evidence-editor
+    [evidence]="draft.directBasisEvidence"
+    title="Подтверждение основания выбора"
+  />
   <div class="page-actions">
     <a class="text-button" routerLink="/comparison">Вернуться к сравнению</a>
     <button

@@ -1,9 +1,10 @@
+import { ApiError } from '../core/api';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { RouterLink, Router } from '@angular/router';
 import { AnalysisStore } from '../core/store';
-import { Decision, DecisionPage, Version } from '../core/models';
+import { Decision, Version, ProtocolPreview } from '../core/models';
 import { PageHeading, Issues } from '../shared/ui';
 
 @Component({
@@ -15,11 +16,12 @@ export class DocumentsPage {
   readonly store = inject(AnalysisStore);
   private readonly router = inject(Router);
   readonly decisions = signal<Decision[]>([]);
+  readonly preview = signal<ProtocolPreview | null>(null);
   readonly selected = signal<Decision | null>(null);
   readonly downloading = signal(false);
   confirm = false;
   forkReason = '';
-  private readonly etag = this.store.etag();
+  private etag = this.store.etag();
   readonly files = [
     {
       key: 'protocol',
@@ -56,13 +58,37 @@ export class DocumentsPage {
     try {
       const version = this.store.version()!;
       const decisions = (
-        await this.store.api.get<DecisionPage>(
-          `/analyses/${version.analysisId}/decisions?limit=1000`,
-        )
-      ).data.items;
+        await this.store.api.all<Decision>(`/analyses/${version.analysisId}/decisions`)
+      ).data;
       this.decisions.set(decisions);
       if (version.state === 'fixed')
         this.selected.set(decisions.find((decision) => decision.versionId === version.id) ?? null);
+    } catch (error) {
+      this.store.report(error);
+    }
+  }
+  async selectDecision(id: string): Promise<void> {
+    try {
+      this.selected.set(
+        (
+          await this.store.api.get<Decision>(
+            `/analyses/${this.store.version()!.analysisId}/decisions/${id}`,
+          )
+        ).data,
+      );
+    } catch (error) {
+      this.store.report(error);
+    }
+  }
+  async loadPreview(): Promise<void> {
+    try {
+      const response = await this.store.api.get<ProtocolPreview>(
+        `${this.store.versionPath}/protocol-preview`,
+      );
+      if (response.etag !== this.store.etag())
+        throw new ApiError('Анализ изменился. Перечитайте его перед проверкой и фиксацией.', 412);
+      this.preview.set(response.data);
+      this.etag = response.etag;
     } catch (error) {
       this.store.report(error);
     }
@@ -91,6 +117,7 @@ export class DocumentsPage {
     if (decision) {
       this.selected.set(decision);
       this.confirm = false;
+      this.etag = this.store.etag();
       await this.load();
     }
   }

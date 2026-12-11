@@ -1,0 +1,62 @@
+<fieldset [disabled]="disabled()">
+  @for (step of route().steps; track step.occurrenceId; let index = $index) {
+    <div class="route-step">
+      <h3>Операция {{ index + 1 }}</h3>
+      <div class="form-grid">
+        <label>
+          Операция
+          <select [(ngModel)]="step.operationId" [ngModelOptions]="{ standalone: true }">
+            @for (operation of operations(); track operation.id) {
+              <option [value]="operation.id">{{ operation.data.name }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Рабочее место
+          <input [(ngModel)]="step.workplaceName" [ngModelOptions]="{ standalone: true }" />
+        </label>
+        <label>
+          Длительность, ч
+          <input
+            inputmode="decimal"
+            [(ngModel)]="step.durationHours"
+            (ngModelChange)="step.durationHours = $event || null"
+            [ngModelOptions]="{ standalone: true }"
+          />
+        </label>
+      </div>
+      <pf-evidence-editor [evidence]="step.evidence" title="Источник длительности операции" />
+      <div class="toolbar">
+        <button
+          type="button"
+          class="text-button"
+          [disabled]="disabled() || index === 0"
+          (click)="move(index, -1)"
+        >
+          Выше
+        </button>
+        <button
+          type="button"
+          class="text-button"
+          [disabled]="disabled() || index === route().steps.length - 1"
+          (click)="move(index, 1)"
+        >
+          Ниже
+        </button>
+        <button type="button" class="text-button" (click)="remove(index)">
+          Убрать из маршрута
+        </button>
+      </div>
+    </div>
+  } @empty {
+    <p class="muted">Маршрут пуст. Добавьте операции из справочника.</p>
+  }
+  <button
+    type="button"
+    class="button"
+    [disabled]="disabled() || !operations().length"
+    (click)="add()"
+  >
+    Добавить операцию в маршрут
+  </button>
+</fieldset>

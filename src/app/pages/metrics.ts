@@ -1,3 +1,4 @@
+import { EvidenceEditor } from '../shared/evidence-editor';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -7,7 +8,7 @@ import { PageHeading } from '../shared/ui';
 
 @Component({
   selector: 'pf-metrics',
-  imports: [FormsModule, RouterLink, PageHeading],
+  imports: [EvidenceEditor, FormsModule, RouterLink, PageHeading],
   templateUrl: './metrics.html',
 })
 export class MetricsPage {
@@ -37,7 +38,15 @@ export class MetricsPage {
   }
 
   async save(): Promise<void> {
-    await this.store.save(`/families/${this.id}/metrics`, this.draft(), this.etag);
+    const draft = structuredClone(this.draft()!);
+    if (draft.laborMode === 'manual') {
+      draft.directLaborHours = null;
+      draft.outputQuantity = null;
+    } else {
+      draft.laborHoursPerUnit = null;
+      draft.laborBaseQuantity = null;
+    }
+    await this.store.save(`/families/${this.id}/metrics`, draft, this.etag);
     if (!this.store.error()) await this.router.navigateByUrl('/comparison');
   }
 }

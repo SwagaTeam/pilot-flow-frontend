@@ -1,0 +1,56 @@
+<details class="evidence-editor">
+  <summary>{{ title() }}</summary>
+  <div class="form-grid">
+    <label>
+      Источник
+      <input
+        maxlength="2000"
+        [(ngModel)]="evidence().source"
+        [ngModelOptions]="{ standalone: true }"
+      />
+    </label>
+    <label>
+      Основание
+      <input
+        maxlength="2000"
+        [(ngModel)]="evidence().basis"
+        [ngModelOptions]="{ standalone: true }"
+      />
+    </label>
+    <label>
+      Начало периода
+      <input
+        type="date"
+        [ngModel]="evidence().period?.start"
+        (ngModelChange)="setDate('start', $event)"
+        [ngModelOptions]="{ standalone: true }"
+      />
+    </label>
+    <label>
+      Окончание периода
+      <input
+        type="date"
+        [ngModel]="evidence().period?.end"
+        (ngModelChange)="setDate('end', $event)"
+        [ngModelOptions]="{ standalone: true }"
+      />
+    </label>
+    <label>
+      Дата проверки
+      <input
+        type="date"
+        [(ngModel)]="evidence().assessedOn"
+        (ngModelChange)="evidence().assessedOn = $event || null"
+        [ngModelOptions]="{ standalone: true }"
+      />
+    </label>
+    <label>
+      Причина отсутствия данных
+      <input
+        maxlength="2000"
+        [(ngModel)]="evidence().missingReason"
+        [ngModelOptions]="{ standalone: true }"
+      />
+    </label>
+  </div>
+</details>

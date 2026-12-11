@@ -1,3 +1,4 @@
+import { RouteEditor } from '../shared/route-editor';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink, Router } from '@angular/router';
@@ -9,7 +10,7 @@ import { DecimalPipe } from '../shared/format';
 
 @Component({
   selector: 'pf-routes',
-  imports: [FormsModule, RouterLink, PageHeading, DecimalPipe],
+  imports: [RouteEditor, FormsModule, RouterLink, PageHeading, DecimalPipe],
   templateUrl: './routes-page.html',
 })
 export class RoutesPage {
@@ -37,41 +38,6 @@ export class RoutesPage {
     } finally {
       this.loading.set(false);
     }
-  }
-  add(): void {
-    this.route.update((r) =>
-      r
-        ? {
-            steps: [
-              ...r.steps,
-              {
-                occurrenceId: crypto.randomUUID(),
-                operationId: this.store.operations()[0]?.id ?? '',
-                position: r.steps.length + 1,
-                durationHours: null,
-                workplaceName: null,
-                evidence: emptyEvidence(),
-              },
-            ],
-          }
-        : r,
-    );
-  }
-  move(index: number, delta: number): void {
-    const r = this.route();
-    if (!r) return;
-    const steps = [...r.steps];
-    [steps[index], steps[index + delta]] = [steps[index + delta], steps[index]];
-    this.route.set({ steps: steps.map((s, i) => ({ ...s, position: i + 1 })) });
-  }
-  remove(index: number): void {
-    this.route.update((r) =>
-      r
-        ? {
-            steps: r.steps.filter((_, i) => i !== index).map((s, i) => ({ ...s, position: i + 1 })),
-          }
-        : r,
-    );
   }
   async save(): Promise<void> {
     await this.store.save(`/products/${this.id}/route`, this.route(), this.etag);

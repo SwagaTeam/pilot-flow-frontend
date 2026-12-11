@@ -37,6 +37,17 @@
     </span>
   </div>
 </div>
+@if (!selected()) {
+  <button class="button" (click)="loadPreview()">Проверить предпросмотр протокола</button>
+  @if (preview(); as preview) {
+    <div class="callout">
+      <strong>{{ preview.ready ? 'Комплект готов' : 'Есть замечания' }}</strong>
+      <p>Версия {{ preview.snapshot.version.versionNumber }} · ревизия {{ preview.revision }}</p>
+      <p>{{ preview.snapshot.protocol.conclusions }}</p>
+      <pf-issues [issues]="preview.issues" />
+    </div>
+  }
+}
 <div class="document-list">
   @for (file of files; track file.key) {
     <div class="document-row">
@@ -118,7 +129,7 @@
           <strong>Версия {{ decision.snapshot.version.versionNumber }}</strong>
           <p>{{ decision.createdAt | date: 'dd.MM.yyyy HH:mm' }} · {{ decision.createdByName }}</p>
         </div>
-        <button class="text-button" (click)="selected.set(decision)">
+        <button class="text-button" (click)="selectDecision(decision.id)">
           Открыть сохранённый комплект
         </button>
       </div>

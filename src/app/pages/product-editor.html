@@ -27,13 +27,13 @@
       </label>
       <label>
         Единица измерения
-        <select name="unit" [(ngModel)]="draft.unitCode">
+        <input name="unit" required maxlength="30" list="unit-codes" [(ngModel)]="draft.unitCode" />
+        <datalist id="unit-codes">
           <option value="piece">Штука</option>
           <option value="ton">Тонна</option>
           <option value="kg">Килограмм</option>
           <option value="m2">м²</option>
-          <option [value]="draft.unitCode">{{ draft.unitCode }}</option>
-        </select>
+        </datalist>
       </label>
       <label>
         Выручка, ₽
@@ -110,6 +110,10 @@
         </select>
       </label>
     </div>
+    <label class="check-label">
+      <input type="checkbox" name="isOther" [(ngModel)]="draft.isOther" />
+      Прочая продукция вне сравнения
+    </label>
     <div class="callout">
       <strong>Сохраняйте источник каждого показателя</strong>
       <p>
@@ -117,13 +121,41 @@
         операций.
       </p>
     </div>
+    <pf-evidence-editor
+      [evidence]="draft.financialEvidence"
+      title="Финансовые данные: источник и период"
+    />
+    <pf-evidence-editor
+      [evidence]="draft.durationEvidence"
+      title="Подтверждение календарной длительности"
+    />
+    <pf-evidence-editor
+      [evidence]="draft.planEvidence"
+      title="План мероприятий: источник и период"
+    />
     <div class="page-actions">
       <a class="text-button" routerLink="/products">Отмена</a>
-      <button class="primary" [disabled]="!store.writable() || form.invalid">
+      <button class="primary" [disabled]="!store.writable() || !loaded() || form.invalid">
         Сохранить и пересчитать
       </button>
     </div>
   </form>
+  @if (!isNew && store.writable()) {
+    <details>
+      <summary>Удаление продукции</summary>
+      <label class="check-label">
+        <input type="checkbox" [(ngModel)]="confirmDelete" />
+        Подтверждаю удаление продукции и её маршрута
+      </label>
+      <button
+        class="button"
+        [disabled]="!confirmDelete || !loaded() || !store.writable()"
+        (click)="remove()"
+      >
+        Удалить продукцию
+      </button>
+    </details>
+  }
 } @else {
   <div class="empty">Продукция не найдена.</div>
 }

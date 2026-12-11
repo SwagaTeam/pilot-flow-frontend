@@ -1,0 +1,88 @@
+<pf-page-heading
+  title="Справочник операций"
+  subtitle="Операции и агрегированные группы используются в маршрутах продукции и семейств."
+/>
+@if (id) {
+  <a routerLink="/operations">← Все операции</a>
+  @if (draft(); as draft) {
+    <form #form="ngForm" (ngSubmit)="save()">
+      <div class="form-grid">
+        <label>
+          Название
+          <input name="name" required maxlength="300" [(ngModel)]="draft.name" />
+        </label>
+        <label>
+          Вид
+          <select name="kind" [(ngModel)]="draft.kind">
+            <option value="operation">Операция</option>
+            <option value="equipment">Оборудование</option>
+            <option value="workplace">Рабочее место</option>
+            <option value="section">Участок</option>
+          </select>
+        </label>
+        <label>
+          Рабочее место
+          <input name="workplace" [(ngModel)]="draft.workplaceName" />
+        </label>
+        <label>
+          Охват агрегирования, %
+          <input
+            name="coverage"
+            inputmode="decimal"
+            [(ngModel)]="draft.aggregationCoveragePercent"
+            (ngModelChange)="draft.aggregationCoveragePercent = $event || null"
+          />
+        </label>
+      </div>
+      <pf-evidence-editor
+        [evidence]="draft.aggregationEvidence"
+        title="Подтверждение агрегирования"
+      />
+      <div class="page-actions">
+        <a routerLink="/operations">Отмена</a>
+        <button class="primary" [disabled]="form.invalid || !store.writable()">
+          Сохранить операцию
+        </button>
+      </div>
+    </form>
+    @if (id !== 'new' && store.writable()) {
+      <details>
+        <summary>Удаление операции</summary>
+        <p>Сначала удалите ссылки на операцию из маршрутов продукции и семейств.</p>
+        <label class="check-label">
+          <input type="checkbox" [(ngModel)]="confirmDelete" />
+          Подтверждаю удаление операции
+        </label>
+        <button class="button" [disabled]="!confirmDelete || !store.writable()" (click)="remove()">
+          Удалить операцию
+        </button>
+      </details>
+    }
+  }
+} @else {
+  <a class="button primary" routerLink="/operations/new">Добавить операцию</a>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Название</th>
+          <th>Вид</th>
+          <th>Рабочее место</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (operation of store.operations(); track operation.id) {
+          <tr>
+            <td>{{ operation.data.name }}</td>
+            <td>{{ kinds[operation.data.kind] }}</td>
+            <td>{{ operation.data.workplaceName }}</td>
+            <td><a [routerLink]="['/operations', operation.id]">Открыть</a></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="4">Операции пока не добавлены.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

@@ -1,15 +1,18 @@
-import { Component, inject } from '@angular/core';
+import { RouteEditor } from '../shared/route-editor';
+import { Issues } from '../shared/ui';
+import { EvidenceEditor } from '../shared/evidence-editor';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink, Router } from '@angular/router';
 import { AnalysisStore } from '../core/store';
 import { emptyEvidence } from '../core/model-defaults';
-import { Family, FamilyInput } from '../core/models';
+import { Family, FamilyInput, FamilySuggestions } from '../core/models';
 import { PageHeading } from '../shared/ui';
 import { DecimalPipe } from '../shared/format';
 
 @Component({
   selector: 'pf-families',
-  imports: [FormsModule, RouterLink, PageHeading, DecimalPipe],
+  imports: [RouteEditor, Issues, EvidenceEditor, FormsModule, RouterLink, PageHeading, DecimalPipe],
   templateUrl: './families.html',
 })
 export class FamiliesPage {
@@ -18,7 +21,7 @@ export class FamiliesPage {
   private readonly activated = inject(ActivatedRoute);
   readonly id = this.activated.snapshot.paramMap.get('id');
   readonly sourceProductId = this.activated.snapshot.queryParamMap.get('product');
-  readonly family = this.store.families().find((f) => f.id === this.id);
+  family = this.store.families().find((f) => f.id === this.id);
   readonly draft: FamilyInput = structuredClone(
     this.family?.data ?? {
       name: '',
@@ -30,17 +33,57 @@ export class FamiliesPage {
       route: { steps: [] },
     },
   );
-  private readonly etag = this.store.etag();
+  private etag = this.store.etag();
   constructor() {
+    if (!this.id) void this.loadSuggestions();
+    else if (this.id !== 'new') void this.loadFamily();
     if (this.id === 'new' && this.sourceProductId) void this.loadRoute();
   }
-  private async loadRoute(): Promise<void> {
+  readonly suggestions = signal<FamilySuggestions | null>(null);
+  readonly loaded = signal(!this.id || this.id === 'new');
+  confirmDelete = false;
+  private async loadFamily(): Promise<void> {
     try {
-      this.draft.route = (
-        await this.store.api.get<FamilyInput['route']>(
-          `${this.store.versionPath}/products/${this.sourceProductId}/route`,
-        )
-      ).data;
+      const response = await this.store.api.get<Family>(
+        `${this.store.versionPath}/families/${this.id}`,
+      );
+      this.family = response.data;
+      Object.assign(this.draft, response.data.data);
+      this.etag = response.etag;
+      this.loaded.set(true);
+    } catch (error) {
+      this.store.report(error);
+    }
+  }
+  private async loadSuggestions(): Promise<void> {
+    try {
+      this.suggestions.set(
+        (
+          await this.store.api.get<FamilySuggestions>(
+            `${this.store.versionPath}/family-suggestions`,
+          )
+        ).data,
+      );
+    } catch (error) {
+      this.store.report(error);
+    }
+  }
+  async remove(): Promise<void> {
+    if (!this.confirmDelete) return;
+    await this.store.save(`/families/${this.id}`, null, this.etag, 'DELETE');
+    if (!this.store.error()) await this.router.navigateByUrl('/families');
+  }
+  private async loadRoute(): Promise<void> {
+    this.loaded.set(false);
+    try {
+      const response = await this.store.api.get<FamilyInput['route']>(
+        `${this.store.versionPath}/products/${this.sourceProductId}/route`,
+      );
+      this.draft.route = {
+        steps: response.data.steps.map((step) => ({ ...step, occurrenceId: crypto.randomUUID() })),
+      };
+      this.etag = response.etag;
+      this.loaded.set(true);
     } catch (error) {
       this.store.report(error);
     }

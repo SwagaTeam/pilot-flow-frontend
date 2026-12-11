@@ -22,6 +22,7 @@ export class App {
         { path: '/preparation', label: 'Подготовка' },
         { path: '/products', label: 'Продукция' },
         { path: '/routes', label: 'Маршруты' },
+        { path: '/operations', label: 'Операции' },
         { path: '/families', label: 'Семейства' },
       ],
     },
@@ -37,6 +38,7 @@ export class App {
       items: [
         { path: '/selection', label: 'Решение' },
         { path: '/documents', label: 'Документы' },
+        { path: '/rules', label: 'Правила расчёта' },
       ],
     },
   ];

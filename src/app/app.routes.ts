@@ -57,5 +57,14 @@ export const routes: Routes = [
     path: 'connection',
     loadComponent: () => import('./pages/connection').then((m) => m.ConnectionPage),
   },
+  {
+    path: 'operations',
+    loadComponent: () => import('./pages/operations').then((m) => m.OperationsPage),
+  },
+  {
+    path: 'operations/:id',
+    loadComponent: () => import('./pages/operations').then((m) => m.OperationsPage),
+  },
+  { path: 'rules', loadComponent: () => import('./pages/rules').then((m) => m.RulesPage) },
   { path: '**', redirectTo: 'preparation' },
 ];

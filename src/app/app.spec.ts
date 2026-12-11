@@ -59,6 +59,9 @@ describe('Pilot Flow route integration', () => {
       ['/matrix/families', 'Матрица семейств'],
       ['/matrix/selection', 'Матрица выбора'],
       ['/validation', 'Проверка исходных данных'],
+      ['/operations', 'Справочник операций'],
+      ['/operations/new', 'Справочник операций'],
+      ['/rules', 'Правила расчёта'],
       ['/connection', 'Анализы и подключение'],
     ];
     for (const [url, title] of pages) {

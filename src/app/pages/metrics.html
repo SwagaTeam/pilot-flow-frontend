@@ -54,6 +54,33 @@
         <input name="productionSource" [(ngModel)]="draft.productionTypeEvidence.source" />
       </label>
     </div>
+    <details>
+      <summary>Исходные значения загрузки</summary>
+      <div class="form-grid">
+        <label>
+          Фактическая загрузка
+          <input
+            name="actual"
+            inputmode="decimal"
+            [(ngModel)]="draft.loadActual"
+            (ngModelChange)="draft.loadActual = $event || null; draft.loadPercent = null"
+          />
+        </label>
+        <label>
+          Доступная мощность
+          <input
+            name="capacity"
+            inputmode="decimal"
+            [(ngModel)]="draft.loadCapacity"
+            (ngModelChange)="draft.loadCapacity = $event || null; draft.loadPercent = null"
+          />
+        </label>
+        <label>
+          Единица загрузки
+          <input name="loadUnit" [(ngModel)]="draft.loadUnit" />
+        </label>
+      </div>
+    </details>
     <h2>Трудоёмкость потока</h2>
     <div class="form-grid">
       <label>
@@ -139,6 +166,16 @@
         показателей.
       </p>
     </div>
+    <pf-evidence-editor
+      [evidence]="draft.salesGrowthEvidence"
+      title="Подтверждение прогноза продаж"
+    />
+    <pf-evidence-editor [evidence]="draft.loadEvidence" title="Подтверждение загрузки" />
+    <pf-evidence-editor
+      [evidence]="draft.productionTypeEvidence"
+      title="Подтверждение типа производства"
+    />
+    <pf-evidence-editor [evidence]="draft.laborEvidence" title="Трудозатраты: источник и период" />
     <div class="page-actions">
       <a class="text-button" routerLink="/comparison">Отмена</a>
       <button class="primary" [disabled]="!store.writable() || form.invalid">

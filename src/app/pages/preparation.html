@@ -57,6 +57,23 @@
       />
     </label>
   </div>
+  <h2>Полнота перечня</h2>
+  <label class="check-label">
+    <input type="checkbox" name="complete" [(ngModel)]="draft.nomenclatureComplete" />
+    Перечень продукции предприятия полный
+  </label>
+  <label>
+    Объяснение остатка выручки
+    <textarea name="remainder" [(ngModel)]="draft.remainderExplanation"></textarea>
+  </label>
+  <label>
+    Выводы по семействам
+    <textarea name="familyConclusions" [(ngModel)]="draft.familyConclusions"></textarea>
+  </label>
+  <label>
+    Выводы по сравнению
+    <textarea name="rankingConclusions" [(ngModel)]="draft.rankingConclusions"></textarea>
+  </label>
   <h2>Участники анализа</h2>
   <div class="table-scroll">
     <table>
@@ -158,6 +175,11 @@
       </label>
     </div>
   </details>
+  <pf-evidence-editor [evidence]="draft.revenueEvidence" title="Подтверждение общей выручки" />
+  <pf-evidence-editor
+    [evidence]="draft.completenessEvidence"
+    title="Подтверждение полноты перечня"
+  />
   <div class="page-actions">
     <span class="muted">Данные сохранятся при переходе</span>
     <button class="primary" [disabled]="form.invalid || !store.writable()">

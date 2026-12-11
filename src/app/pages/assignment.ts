@@ -44,11 +44,7 @@ export class AssignmentPage {
     );
   }
   compatibility(option: AssignmentOption): string {
-    return option.issues.some((issue) => issue.code === 'DEMO_OPTION_UNAVAILABLE')
-      ? 'Требуется проверка'
-      : option.routeMatches
-        ? 'Маршрут и порядок совпадают'
-        : 'Другой маршрут';
+    return option.routeMatches ? 'Маршрут и порядок совпадают' : 'Другой маршрут';
   }
   async assign(familyId: string | null): Promise<void> {
     await this.store.save(

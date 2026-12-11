@@ -1,3 +1,4 @@
+import { EvidenceEditor } from '../shared/evidence-editor';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, Router } from '@angular/router';
@@ -9,7 +10,7 @@ import { DecimalPipe } from '../shared/format';
 
 @Component({
   selector: 'pf-selection',
-  imports: [FormsModule, RouterLink, PageHeading, Issues, DecimalPipe],
+  imports: [EvidenceEditor, FormsModule, RouterLink, PageHeading, Issues, DecimalPipe],
   templateUrl: './selection.html',
 })
 export class SelectionPage {

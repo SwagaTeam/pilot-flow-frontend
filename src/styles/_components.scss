@@ -497,3 +497,20 @@ summary {
   font-size: 22px;
   padding: 0;
 }
+
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.route-step {
+  border: 1px solid var(--line);
+  padding: 20px;
+  margin: 16px 0;
+}
+pf-evidence-editor,
+pf-route-editor {
+  display: block;
+  margin: 20px 0;
+}

@@ -1,3 +1,4 @@
+import { EvidenceEditor } from '../shared/evidence-editor';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -6,7 +7,7 @@ import { PageHeading } from '../shared/ui';
 
 @Component({
   selector: 'pf-preparation',
-  imports: [FormsModule, PageHeading],
+  imports: [EvidenceEditor, FormsModule, PageHeading],
   templateUrl: './preparation.html',
 })
 export class PreparationPage {
