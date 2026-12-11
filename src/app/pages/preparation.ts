@@ -1,13 +1,16 @@
+import { DecimalInput } from '../shared/decimal-input';
+import { EditForm } from '../shared/edit-form';
 import { EvidenceEditor } from '../shared/evidence-editor';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AnalysisStore } from '../core/store';
 import { PageHeading } from '../shared/ui';
+import { completeMonthsBefore } from '../shared/period';
 
 @Component({
   selector: 'pf-preparation',
-  imports: [EvidenceEditor, FormsModule, PageHeading],
+  imports: [DecimalInput, EditForm, EvidenceEditor, FormsModule, PageHeading],
   templateUrl: './preparation.html',
 })
 export class PreparationPage {
@@ -18,25 +21,33 @@ export class PreparationPage {
   readonly periods = [
     {
       key: 'financialPeriod',
-      label: 'Финансовый период',
-      hint: 'Выручка и сырьевая себестоимость за один период.',
+      label: 'Выручка и затраты: за какие 12 месяцев',
+      hint: 'Последние 12 полных месяцев перед началом проекта.',
     },
     {
       key: 'activitiesPeriod',
-      label: 'Период мероприятий',
-      hint: 'Для проверки наличия продукции в плане производства.',
+      label: 'Производственный план: на какой период',
+      hint: 'Период, за который проверяем включение изделий в план.',
     },
     {
       key: 'forecastPeriod',
-      label: 'Горизонт прогноза продаж',
-      hint: 'Отдельный период для потенциала роста.',
+      label: 'Прогноз продаж: на какой период',
+      hint: 'Период реализации программы, на который прогнозируется рост.',
     },
     {
       key: 'laborPeriod',
-      label: 'Период прямого труда',
-      hint: 'Последние шесть месяцев; человеко-часы на единицу.',
+      label: 'Трудоёмкость: за какие 6 месяцев',
+      hint: 'Последние 6 полных месяцев перед началом проекта.',
     },
   ] as const;
+  fillPeriods(): void {
+    const financial = completeMonthsBefore(this.draft.projectStartDate, 12);
+    const labor = completeMonthsBefore(this.draft.projectStartDate, 6);
+    if (!financial || !labor) return;
+    this.draft.financialPeriod = financial;
+    this.draft.laborPeriod = labor;
+    this.draft.revenueEvidence.period = { ...financial };
+  }
   setDate(key: (typeof this.periods)[number]['key'], side: 'start' | 'end', value: string): void {
     const current = this.draft[key] ?? { start: '', end: '' };
     current[side] = value;

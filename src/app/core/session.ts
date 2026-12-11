@@ -1,102 +1,173 @@
-import { Injectable, inject, signal } from '@angular/core';
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
-import { APP_CONFIG } from './config';
+import { DestroyRef, Injectable, inject, isDevMode, signal } from '@angular/core';
+import { IDENTITY_CLIENT } from './identity-client';
 
-interface Tokens {
-  access_token: string;
-  refresh_token?: string;
-  expires_in: number;
+const returnKey = 'pilot-flow.return-url';
+export function safeReturnUrl(value: string | null): string {
+  return value?.startsWith('/') &&
+    !value.startsWith('//') &&
+    !value.startsWith('/login') &&
+    !value.includes('\\')
+    ? value
+    : '/connection';
 }
 
-interface Session {
-  accessToken: string;
-  refreshToken?: string;
-  expiresAt: number;
-}
-
-const storageKey = 'pilot-flow.session';
-
-/** Per-tab session. Passwords never enter storage; refreshes are shared by concurrent reads. */
+/** Keycloak owns passwords and the persistent SSO cookie. Tokens remain in memory. */
 @Injectable({ providedIn: 'root' })
 export class AuthSession {
-  private readonly http = inject(HttpClient);
-  private readonly config = inject(APP_CONFIG);
-  private session = this.restore();
-  readonly authenticated = signal(!!this.session);
+  private readonly identity = inject(IDENTITY_CLIENT);
+  readonly authenticated = signal(false);
+  readonly ready = signal(false);
+  readonly problem = signal('');
+  private initialization?: Promise<void>;
+  private renewing?: Promise<string>;
+  private retryTimer?: ReturnType<typeof setTimeout>;
+  private loggingOut = false;
   private generation = 0;
-  private refresh?: Promise<string>;
 
-  async login(username: string, password: string): Promise<void> {
-    ++this.generation;
-    await this.exchange({ grant_type: 'password', username, password });
+  constructor() {
+    // Remove tokens saved by the former password-grant implementation.
+    sessionStorage.removeItem('pilot-flow.session');
+    this.identity.onAuthSuccess = () => this.sync();
+    this.identity.onAuthRefreshSuccess = () => this.sync();
+    this.identity.onAuthLogout = () => {
+      this.authenticated.set(false);
+      if (!this.loggingOut) this.problem.set('Сессия завершена. Войдите снова.');
+    };
+    this.identity.onTokenExpired = () => {
+      void this.renew(-1).catch(() => undefined);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && this.authenticated()) {
+        void this.renew(30).catch(() => undefined);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    inject(DestroyRef).onDestroy(() => {
+      ++this.generation;
+      clearTimeout(this.retryTimer);
+      document.removeEventListener('visibilitychange', onVisible);
+    });
   }
 
-  connect(token: string): void {
-    ++this.generation;
-    this.remember({ accessToken: token.trim().replace(/^Bearer\s+/i, ''), expiresAt: Infinity });
+  initialize(): Promise<void> {
+    this.initialization ??= this.initializeIdentity();
+    return this.initialization;
+  }
+
+  async login(returnUrl: string | null = null): Promise<void> {
+    this.loggingOut = false;
+    this.problem.set('');
+    sessionStorage.setItem(
+      returnKey,
+      safeReturnUrl(returnUrl ?? sessionStorage.getItem(returnKey)),
+    );
+    await this.identity.login({ redirectUri: this.callbackUrl() });
+  }
+
+  returnUrl(): string {
+    const target = safeReturnUrl(sessionStorage.getItem(returnKey));
+    sessionStorage.removeItem(returnKey);
+    return target;
   }
 
   async accessToken(): Promise<string> {
-    if (!this.session) throw new Error('Войдите в свою учётную запись.');
-    if (this.session.expiresAt > Date.now() + 30_000) return this.session.accessToken;
-    if (!this.session.refreshToken) {
-      this.logout();
-      throw new Error('Срок действия сессии истёк. Войдите повторно.');
-    }
-    this.refresh ??= this.exchange({
-      grant_type: 'refresh_token',
-      refresh_token: this.session.refreshToken,
-    }).finally(() => {
-      this.refresh = undefined;
-    });
-    return this.refresh;
+    await this.initialize();
+    if (!this.authenticated()) throw new Error('Войдите в свою учётную запись.');
+    return this.renew(30);
   }
 
-  logout(): void {
+  async refreshAfterRejection(previousToken: string): Promise<string> {
+    if (this.identity.token && this.identity.token !== previousToken) return this.identity.token;
+    return this.renew(-1);
+  }
+
+  requireLogin(): void {
     ++this.generation;
-    this.session = null;
+    this.identity.clearToken();
     this.authenticated.set(false);
-    sessionStorage.removeItem(storageKey);
+    this.problem.set('Сервер не принял сессию. Войдите снова.');
+  }
+
+  async logout(): Promise<void> {
+    ++this.generation;
+    this.loggingOut = true;
+    clearTimeout(this.retryTimer);
     sessionStorage.removeItem('pilot-flow.analysis');
+    sessionStorage.removeItem(returnKey);
+    this.authenticated.set(false);
+    await this.identity.logout({ redirectUri: new URL('/login', location.origin).href });
   }
 
-  private async exchange(fields: Record<string, string>): Promise<string> {
-    const generation = this.generation;
+  private async initializeIdentity(): Promise<void> {
+    const current = location.pathname + location.search + location.hash;
+    const requested = new URLSearchParams(location.search).get('returnUrl');
+    if (location.pathname === '/login' && requested) {
+      sessionStorage.setItem(returnKey, safeReturnUrl(requested));
+    } else if (!current.startsWith('/login') && current !== '/') {
+      sessionStorage.setItem(returnKey, safeReturnUrl(current));
+    }
     try {
-      const body = new HttpParams({ fromObject: { client_id: this.config.clientId, ...fields } });
-      const tokens = await firstValueFrom(
-        this.http.post<Tokens>(`${this.config.issuerUrl}/protocol/openid-connect/token`, body),
-      );
-      if (generation !== this.generation) throw new Error('Вход отменён.');
-      this.remember({
-        accessToken: tokens.access_token,
-        refreshToken: tokens.refresh_token,
-        expiresAt: Date.now() + tokens.expires_in * 1000,
+      await this.identity.init({
+        onLoad: 'check-sso',
+        pkceMethod: 'S256',
+        responseMode: 'query',
+        redirectUri: this.callbackUrl(),
+        checkLoginIframe: false,
+        // A top-level SSO check also works when the browser blocks third-party cookies.
+        enableLogging: isDevMode(),
       });
-      return tokens.access_token;
+      this.sync();
     } catch (error) {
-      if (fields['grant_type'] === 'refresh_token' && generation === this.generation) this.logout();
-      if (error instanceof HttpErrorResponse && error.status === 400) {
-        throw new Error('Не удалось войти. Проверьте имя пользователя и пароль.');
-      }
-      throw new Error('Сервер авторизации недоступен. Повторите вход позже.');
+      console.warn('Не удалось инициализировать SSO.', error);
+      this.problem.set(
+        'Не удалось подключиться к серверу входа. Проверьте сеть и обновите страницу.',
+      );
+    } finally {
+      this.ready.set(true);
     }
   }
 
-  private remember(session: Session): void {
-    this.session = session;
-    this.authenticated.set(true);
-    sessionStorage.setItem(storageKey, JSON.stringify(session));
+  private renew(minValidity: number): Promise<string> {
+    const generation = this.generation;
+    this.renewing ??= this.identity
+      .updateToken(minValidity)
+      .then(() => {
+        if (generation !== this.generation) throw new Error('Сессия завершена.');
+        if (!this.identity.token) throw new Error('Сессия истекла.');
+        this.sync();
+        return this.identity.token;
+      })
+      .catch(() => {
+        if (generation !== this.generation) throw new Error('Сессия завершена.');
+        this.authenticated.set(!!this.identity.authenticated);
+        this.problem.set(
+          this.identity.authenticated
+            ? 'Не удалось продлить сессию. Проверьте подключение к сети.'
+            : 'Сессия завершена. Войдите снова.',
+        );
+        if (this.identity.authenticated) {
+          clearTimeout(this.retryTimer);
+          this.retryTimer = setTimeout(() => {
+            void this.renew(-1).catch(() => undefined);
+          }, 10_000);
+        }
+        throw new Error(this.problem());
+      })
+      .finally(() => {
+        this.renewing = undefined;
+      });
+    return this.renewing;
   }
 
-  private restore(): Session | null {
-    try {
-      const value = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null') as Session | null;
-      if (!value?.accessToken) return null;
-      return { ...value, expiresAt: value.expiresAt ?? Infinity };
-    } catch {
-      return null;
+  private sync(): void {
+    if (this.loggingOut) return;
+    this.authenticated.set(!!this.identity.authenticated);
+    if (this.identity.authenticated) {
+      this.problem.set('');
+      clearTimeout(this.retryTimer);
     }
+  }
+  private callbackUrl(): string {
+    return new URL('/login/callback', location.origin).href;
   }
 }

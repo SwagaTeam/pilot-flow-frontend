@@ -1,15 +1,27 @@
+import { UnitSelect } from '../shared/unit-select';
+import { DecimalInput } from '../shared/decimal-input';
+import { EditForm } from '../shared/edit-form';
 import { EvidenceEditor } from '../shared/evidence-editor';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AnalysisStore } from '../core/store';
-import { emptyEvidence } from '../core/model-defaults';
+import { emptyProduct } from '../core/model-defaults';
 import { Product, ProductInput } from '../core/models';
 import { PageHeading, Issues } from '../shared/ui';
 
 @Component({
   selector: 'pf-product-editor',
-  imports: [EvidenceEditor, FormsModule, RouterLink, PageHeading, Issues],
+  imports: [
+    UnitSelect,
+    DecimalInput,
+    EditForm,
+    EvidenceEditor,
+    FormsModule,
+    RouterLink,
+    PageHeading,
+    Issues,
+  ],
   templateUrl: './product-editor.html',
 })
 export class ProductEditorPage {
@@ -19,29 +31,7 @@ export class ProductEditorPage {
   product = this.store.products().find((p) => p.id === this.id);
   readonly isNew = this.id === 'new';
   readonly draft: ProductInput = structuredClone(
-    this.product?.data ?? {
-      name: '',
-      unitCode: 'piece',
-      salesVolume: null,
-      revenue: null,
-      rawMaterialCost: null,
-      financialEvidence: {
-        ...emptyEvidence(),
-        period: this.store.version()?.data.financialPeriod ?? null,
-      },
-      calendarDurationDays: null,
-      durationStart: null,
-      durationEnd: null,
-      includesWaiting: null,
-      durationEvidence: emptyEvidence(),
-      inProductionPlan: null,
-      planEvidence: {
-        ...emptyEvidence(),
-        period: this.store.version()?.data.activitiesPeriod ?? null,
-      },
-      isOther: false,
-      productCode: null,
-    },
+    this.product?.data ?? emptyProduct(this.store.version()!.data),
   );
   private etag = this.store.etag();
   readonly loaded = signal(this.isNew);

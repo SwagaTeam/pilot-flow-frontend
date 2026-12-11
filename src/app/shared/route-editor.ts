@@ -1,3 +1,4 @@
+import { DecimalInput } from './decimal-input';
 import { Component, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Operation, Route } from '../core/models';
@@ -6,7 +7,7 @@ import { EvidenceEditor } from './evidence-editor';
 
 @Component({
   selector: 'pf-route-editor',
-  imports: [FormsModule, EvidenceEditor],
+  imports: [DecimalInput, FormsModule, EvidenceEditor],
   templateUrl: './route-editor.html',
 })
 export class RouteEditor {

@@ -1,15 +1,18 @@
 <pf-page-heading
-  [title]="selected() ? 'Сохранённый комплект решения' : 'Документы решения'"
-  subtitle="Протокол и обе матрицы формируются из одной версии данных."
+  [title]="selected() ? 'Сохранённый комплект решения' : 'Протокол и печать'"
+  subtitle="Заполните реквизиты протокола, проверьте замечания и скачайте документы для подписания."
 />
 @if (selected(); as decision) {
   <div class="callout success">
-    <strong>Решение зафиксировано</strong>
+    <strong>Утверждённое решение сохранено</strong>
     <p>
       {{ decision.createdAt | date: 'dd.MM.yyyy HH:mm' }} · {{ decision.createdByName }}.
       Сохранённый комплект не изменяется при редактировании новых версий.
     </p>
-    <p class="hash">SHA-256: {{ decision.snapshotSha256 }}</p>
+    <details>
+      <summary>Сведения для проверки сохранённого комплекта</summary>
+      <p class="hash">SHA-256: {{ decision.snapshotSha256 }}</p>
+    </details>
   </div>
   <button class="text-button" (click)="selected.set(null)">Вернуться к текущей версии</button>
 }
@@ -29,20 +32,20 @@
     <span class="badge" [class.good]="selected() || store.validation()?.canFinalize">
       {{
         selected()
-          ? 'Зафиксировано'
+          ? 'Сохранено'
           : store.validation()?.canFinalize
-            ? 'Готово к фиксации'
+            ? 'Можно сохранить решение'
             : 'Черновик'
       }}
     </span>
   </div>
 </div>
 @if (!selected()) {
-  <button class="button" (click)="loadPreview()">Проверить предпросмотр протокола</button>
+  <button class="button" (click)="loadPreview()">Проверить готовность документов</button>
   @if (preview(); as preview) {
     <div class="callout">
       <strong>{{ preview.ready ? 'Комплект готов' : 'Есть замечания' }}</strong>
-      <p>Версия {{ preview.snapshot.version.versionNumber }} · ревизия {{ preview.revision }}</p>
+      <p>Проверены данные текущей сохранённой версии.</p>
       <p>{{ preview.snapshot.protocol.conclusions }}</p>
       <pf-issues [issues]="preview.issues" />
     </div>
@@ -76,7 +79,7 @@
       {{
         store.validation()?.canFinalize
           ? 'Проект готов к передаче директору'
-          : 'Комплект требует проверки'
+          : 'Что нужно сделать до сохранения решения'
       }}
     </strong>
     <p>
@@ -86,13 +89,13 @@
           : 'Исправьте замечания выше и заполните реквизиты протокола.'
       }}
     </p>
-    <a routerLink="/protocol">Реквизиты протокола →</a>
+    <a routerLink="/protocol">Заполнить реквизиты протокола →</a>
   </div>
 }
 @if (store.version()?.state === 'draft' && !selected()) {
   <label class="check-label">
     <input type="checkbox" [(ngModel)]="confirm" />
-    Решение согласовано. Зафиксировать неизменяемую версию.
+    Решение согласовано. Сохранить утверждённый комплект без возможности редактирования.
   </label>
 }
 <div class="page-actions">
@@ -105,7 +108,7 @@
       [disabled]="!store.writable() || !store.validation()?.canFinalize || !confirm"
       (click)="finalize()"
     >
-      Зафиксировать решение
+      Сохранить утверждённый комплект
     </button>
   }
 </div>

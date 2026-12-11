@@ -1,0 +1,142 @@
+@if (!open()) {
+  <button class="button" [disabled]="!store.writable()" (click)="open.set(true)">
+    Вставить таблицу из Excel
+  </button>
+} @else {
+  <section class="import-panel" aria-labelledby="import-title">
+    <h2 id="import-title">Перенести строки из Excel</h2>
+    <p>
+      Выделите в Excel нужные ячейки, скопируйте их и вставьте в поле ниже. Сначала мы покажем
+      таблицу для проверки.
+    </p>
+    <p class="table-note">
+      Порядок столбцов:
+      <strong>
+        Название → Выручка, руб. → Затраты на сырьё, руб. → Объём продаж → Срок, дней → В плане (да
+        / нет)
+      </strong>
+      . Достаточно первых трёх столбцов. До 100 строк за один раз. Пустая ячейка означает «нет
+      данных».
+    </p>
+    <form pfEditForm (ngSubmit)="check()">
+      <label>
+        Вставьте скопированные ячейки сюда
+        <textarea
+          name="table"
+          [(ngModel)]="text"
+          (ngModelChange)="preview.set(null)"
+          [disabled]="store.saving()"
+          placeholder="Здесь появятся строки из вашей таблицы"
+        ></textarea>
+      </label>
+      <label class="check-label">
+        <input
+          type="checkbox"
+          name="header"
+          [(ngModel)]="header"
+          (ngModelChange)="preview.set(null)"
+          [disabled]="store.saving()"
+        />
+        Первая строка содержит названия столбцов
+      </label>
+      <div class="form-grid">
+        <label>
+          Единица измерения объёма для этих строк
+          <select name="unit" [(ngModel)]="unit" [disabled]="store.saving()">
+            <option value="piece">Штуки</option>
+            <option value="ton">Тонны</option>
+            <option value="kg">Килограммы</option>
+            <option value="m2">Квадратные метры</option>
+          </select>
+        </label>
+        <label>
+          Источник финансовых данных
+          <input
+            name="source"
+            [(ngModel)]="source"
+            maxlength="2000"
+            placeholder="Например: отчёт по продажам за год"
+            [disabled]="store.saving()"
+          />
+          <small>Финансовый период берём с листа «О предприятии».</small>
+        </label>
+      </div>
+      <div class="toolbar">
+        <button class="button" [disabled]="!text.trim() || store.saving()">
+          Показать таблицу для проверки
+        </button>
+        <button type="button" class="text-button" [disabled]="store.saving()" (click)="close()">
+          Закрыть без добавления
+        </button>
+      </div>
+    </form>
+    @if (preview(); as preview) {
+      @if (uncertain()) {
+        <div class="callout warning" role="alert">
+          <strong>Не удалось подтвердить добавление последней отправленной строки</strong>
+          <p>
+            Проверьте таблицу продукции ниже: сервер мог сохранить эту строку до обрыва связи.
+            Уберите уже добавленные позиции из поля вставки и заново проверьте оставшиеся строки.
+          </p>
+          <label class="check-label">
+            <input type="checkbox" [(ngModel)]="reviewed" />
+            Я проверил таблицу. Остались только строки, которых ещё нет в анализе.
+          </label>
+        </div>
+      }
+      @if (preview.errors.length) {
+        <div class="import-errors" role="alert">
+          <strong>Исправьте данные в поле выше</strong>
+          @for (error of preview.errors; track $index) {
+            <p>{{ error }}</p>
+          }
+        </div>
+      }
+      @if (preview.rows.length) {
+        <h3>Строк к добавлению: {{ preview.rows.length }}. Проверьте числа.</h3>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Название</th>
+                <th>Выручка, руб.</th>
+                <th>Сырьё, руб.</th>
+                <th>Объём</th>
+                <th>Срок, дней</th>
+                <th>В плане</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of preview.rows; track $index) {
+                <tr>
+                  <td>{{ row.name }}</td>
+                  <td class="number">{{ row.revenue | decimal }}</td>
+                  <td class="number">{{ row.rawMaterialCost | decimal }}</td>
+                  <td class="number">{{ row.salesVolume | decimal }}</td>
+                  <td>{{ row.calendarDurationDays | decimal }}</td>
+                  <td>
+                    {{
+                      row.inProductionPlan === null
+                        ? 'Нет данных'
+                        : row.inProductionPlan
+                          ? 'Да'
+                          : 'Нет'
+                    }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <button
+          class="button primary"
+          [disabled]="preview.errors.length > 0 || !store.writable() || (uncertain() && !reviewed)"
+          (click)="save()"
+        >
+          {{ store.saving() ? 'Добавляем… ' + completed() : 'Добавить строки в анализ' }}
+        </button>
+        <p class="table-note">Добавляются новые позиции. Уже введённая продукция не заменяется.</p>
+      }
+    }
+  </section>
+}

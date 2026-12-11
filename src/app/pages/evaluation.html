@@ -1,51 +1,52 @@
 @if (kind === 'validation') {
   <pf-page-heading
-    title="Проверка исходных данных"
-    subtitle="Причины неполноты и рекомендации получены из расчёта текущей версии анализа."
+    title="Что осталось заполнить"
+    subtitle="Пройдите по ссылкам в замечаниях. Они ведут к той строке или форме, которую нужно дополнить."
   />
-  <pf-issues [issues]="store.validation()?.issues ?? []" />
-  @if (!store.validation()?.issues?.length) {
+  @if (store.validation()?.canFinalize) {
     <div class="callout success">
-      <strong>Проверка пройдена</strong>
-      <p>В текущей версии нет замечаний к данным.</p>
+      <strong>Данные готовы для сохранения решения</strong>
+      <p>Проверьте документы и подтвердите согласованный выбор.</p>
+      <a routerLink="/documents">К протоколу и печати →</a>
     </div>
   }
+  <pf-issues [issues]="store.validation()?.issues ?? []" />
   <div class="page-actions">
-    <a class="text-button" routerLink="/products">Вернуться к продукции</a>
-    <a class="button primary" routerLink="/routes">Перейти к маршрутам</a>
+    <a routerLink="/preparation">← Проверить сведения о предприятии</a>
+    <a class="button primary" routerLink="/documents">Вернуться к документам</a>
   </div>
 } @else if (kind === 'admission') {
   <pf-page-heading
-    title="Допуск потоков"
-    subtitle="Перед сравнением проверяем долю выручки, план производства и календарную длительность."
+    title="Какие потоки участвуют в сравнении"
+    subtitle="Программа проверяет три условия по введённым вами данным. Потоки, не прошедшие проверку, в рейтинге не участвуют."
   />
   <div class="callout">
-    <strong>Условия допуска</strong>
+    <strong>Условия участия</strong>
     <p>
-      Доля выручки — не менее 10%, продукция включена в план, календарная длительность — не более 30
-      дней. Неизвестные данные требуют уточнения.
+      Доля в выручке — от 10 %. Изделия включены в производственный план. Изготовление каждого
+      изделия занимает не более 30 календарных дней, включая ожидания.
     </p>
   </div>
   <div class="table-scroll">
     <table>
       <thead>
         <tr>
-          <th>Поток</th>
-          <th>Доля выручки</th>
-          <th>Календарные дни</th>
-          <th>Результат</th>
-          <th>Основание</th>
+          <th>Производственный поток</th>
+          <th>Доля выручки, %</th>
+          <th>Срок изготовления, дней</th>
+          <th>Участвует?</th>
+          <th>Что проверить</th>
         </tr>
       </thead>
       <tbody>
-        @for (family of store.evaluation()?.families; track family.familyId) {
+        @for (family of rows(); track family.familyId) {
           <tr>
             <td>
               <a [routerLink]="['/families', family.familyId]">
                 {{ store.familyName(family.familyId) }}
               </a>
             </td>
-            <td>{{ family.revenueSharePercent | decimal }} %</td>
+            <td>{{ family.revenueSharePercent | decimal }}</td>
             <td>{{ family.maxCalendarDurationDays | decimal }}</td>
             <td>
               <span
@@ -59,112 +60,191 @@
             </td>
             <td>
               @for (issue of family.issues; track $index) {
-                <div>{{ issue.message }}</div>
+                <p>{{ issue.message }}</p>
               } @empty {
-                <span class="muted">Условия проверены</span>
+                <span>Все три условия выполнены</span>
               }
             </td>
           </tr>
+        } @empty {
+          <tr><td colspan="5">Сначала создайте группы продукции на листе 3.</td></tr>
         }
       </tbody>
     </table>
   </div>
   <pf-issues [issues]="store.evaluation()?.issues ?? []" />
   <div class="page-actions">
-    <a class="text-button" routerLink="/families">Вернуться к семействам</a>
-    <a class="button primary" routerLink="/comparison">Перейти к сравнению</a>
+    <a routerLink="/families">← Проверить группы продукции</a>
+    <a class="button primary" routerLink="/comparison">К показателям и баллам →</a>
   </div>
 } @else {
   <pf-page-heading
-    [title]="store.evaluation()?.canRecommend ? 'Сравнение потоков' : 'Предварительное сравнение'"
-    subtitle="Шесть критериев. Баллы, места и возможность выбора определяются по данным текущего анализа."
+    title="Показатели и сравнение потоков"
+    subtitle="Здесь выбираем, какой производственный поток приоритетнее для пилотного проекта по повышению производительности. Чем больше итоговый балл, тем выше приоритет."
   />
   @if (!store.evaluation()?.canRecommend) {
     <div class="callout warning">
-      <strong>Рейтинг пока предварительный</strong>
+      <strong>Сравнение ещё не закончено</strong>
       <p>
-        Уточните отсутствующие данные. Известная сумма баллов не является окончательным результатом.
+        Нажмите «Заполнить показатели» у каждого потока. Неизвестные данные и неразрешённые
+        замечания мешают определить окончательные места.
+      </p>
+      <a routerLink="/admission">Проверить условия участия потоков →</a>
+      <ul class="task-list">
+        @for (task of remainingTasks(); track task.path + task.label) {
+          <li>
+            <a [routerLink]="task.path">{{ task.label }} →</a>
+          </li>
+        }
+      </ul>
+    </div>
+  } @else {
+    <div class="callout success">
+      <strong>Рейтинг рассчитан по сохранённым данным</strong>
+      <p>
+        Сумма складывается из шести оценок по методике. Показатель с обоснованным пропуском остаётся
+        без балла; сумма считается по остальным оценкам.
       </p>
     </div>
   }
+  <div class="view-switch" role="group" aria-label="Что показать в таблице">
+    <button
+      [class.active]="view() === 'data'"
+      [attr.aria-pressed]="view() === 'data'"
+      (click)="view.set('data')"
+    >
+      Исходные показатели
+    </button>
+    <button
+      [class.active]="view() === 'scores'"
+      [attr.aria-pressed]="view() === 'scores'"
+      (click)="view.set('scores')"
+    >
+      Оценки в баллах
+    </button>
+  </div>
+  <p class="table-note">
+    {{
+      view() === 'data'
+        ? 'Проверьте свои числа. Выручка и маржинальность берутся с листа продукции; остальные показатели заполняются для каждого потока.'
+        : 'Баллы назначает программа по методике. Они не вводятся вручную. Нажмите на итог, чтобы увидеть объяснение.'
+    }}
+  </p>
   <div class="table-scroll">
     <table class="score-table">
       <thead>
         <tr>
-          <th>Поток</th>
+          <th>Производственный поток</th>
           <th>
-            Доля
-            <br />
-            выручки
+            Доля выручки
+            @if (view() === 'data') {
+              , %
+            }
           </th>
           <th>
-            Маржи-
-            <br />
-            нальность
+            Маржинальность
+            @if (view() === 'data') {
+              , %
+            }
           </th>
           <th>
-            Рост
-            <br />
-            продаж
-          </th>
-          <th>Загрузка</th>
-          <th>
-            Тип
-            <br />
-            производства
+            Рост продаж
+            @if (view() === 'data') {
+              , %
+            }
           </th>
           <th>
-            Трудо-
-            <br />
-            ёмкость
+            Загрузка
+            @if (view() === 'data') {
+              , %
+            }
           </th>
-          <th>Баллы</th>
-          <th>Место</th>
+          <th>Тип производства</th>
+          <th>Трудоёмкость</th>
+          <th class="calculated">Итог, баллы</th>
+          <th class="calculated">Место</th>
         </tr>
       </thead>
       <tbody>
-        @for (family of store.evaluation()?.families; track family.familyId) {
+        @for (family of rows(); track family.familyId) {
           <tr [class.highlight-row]="family.rank === 1">
             <td>
-              <a class="row-link" [routerLink]="['/metrics', family.familyId]">
-                {{ store.familyName(family.familyId) }}
-                <small>Показатели потока</small>
+              <strong>{{ store.familyName(family.familyId) }}</strong>
+              <small>{{ admission(family.admission) }}</small>
+              <a class="button" [routerLink]="['/metrics', family.familyId]">
+                {{
+                  store.version()?.state === 'fixed'
+                    ? 'Посмотреть показатели'
+                    : 'Заполнить показатели'
+                }}
               </a>
             </td>
             @for (score of family.scores; track score.criterion) {
-              <td>
-                <span [title]="score.explanation">
-                  {{ score.score === null ? '—' : (score.score | decimal) }}
-                </span>
-                <small>{{ scoreDescription(score) }}</small>
+              <td [title]="score.explanation">
+                @if (view() === 'scores') {
+                  <strong>{{ score.score === null ? '—' : (score.score | decimal) }}</strong>
+                  @if (omitted(score)) {
+                    <small>Пропуск с причиной</small>
+                  }
+                } @else {
+                  {{ scoreDescription(score) }}
+                  @if (
+                    score.value !== null && score.status !== 'notApplicable' && score.unit !== '%'
+                  ) {
+                    <small>{{ unit(score) }}</small>
+                  }
+                }
               </td>
             }
-            <td>
-              <button class="score-button" (click)="explanations.set(family)">
+            <td class="calculated">
+              <button
+                class="score-button"
+                [attr.aria-label]="
+                  'Почему такой итог у потока ' + store.familyName(family.familyId)
+                "
+                (click)="explanations.set(family)"
+              >
                 {{ (family.isProvisional ? family.knownScoreSum : family.totalScore) | decimal }}
               </button>
-              @if (family.isProvisional) {
-                <small>{{ family.calculatedCriterionCount }} из 6</small>
+              <small>Как получился итог</small>
+              @if (family.calculatedCriterionCount < 6 && family.admission !== 'excluded') {
+                <small>{{ family.calculatedCriterionCount }} из 6 оценок</small>
               }
             </td>
-            <td>
+            <td class="calculated">
               <span [class.rank-one]="family.rank === 1">{{ family.rank ?? '—' }}</span>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="9">
+              <div class="empty">
+                <h2>Пока нечего сравнивать</h2>
+                <p>Сначала объедините изделия с похожим порядком изготовления в группы.</p>
+                <a class="button primary" routerLink="/families">Создать группы продукции</a>
+              </div>
             </td>
           </tr>
         }
       </tbody>
     </table>
   </div>
-  <div class="callout">
-    <strong>Как читать сравнение</strong>
+  <details class="help-details">
+    <summary>Что означают эти показатели и баллы</summary>
     <p>
-      Нажмите на сумму баллов, чтобы увидеть основания каждой оценки. Исключённые потоки не
-      ранжируются.
+      Доля выручки показывает вклад потока в продажи предприятия. Маржинальность — долю выручки
+      после вычета сырьевых затрат. Рост — ожидаемое увеличение продаж. Загрузка — использование
+      мощностей. Трудоёмкость — часы прямого труда на единицу продукции.
     </p>
-  </div>
+    <p>
+      Первое место приоритетно. Второе можно выбрать при сумме от 7 баллов и обосновании
+      обстоятельств, которые не учтены в оценках.
+    </p>
+    <a routerLink="/rules">Посмотреть правила для всех шести оценок →</a>
+  </details>
   <div class="page-actions">
-    <a class="text-button" routerLink="/matrix/selection">Матрица выбора</a>
-    <a class="button primary" routerLink="/selection">Выбрать пилотный поток</a>
+    <a routerLink="/families">← К группам продукции</a>
+    <a class="button primary" routerLink="/selection">Далее: выбрать пилотный поток →</a>
   </div>
 }
 @if (explanations(); as family) {
@@ -175,21 +255,28 @@
     (close)="explanations.set(null)"
   >
     <div class="dialog-heading">
-      <h2 id="scores-title">Основания оценки потока</h2>
-      <button class="icon-button" autofocus aria-label="Закрыть" (click)="closeDetails()">×</button>
+      <h2 id="scores-title">Как получился итоговый балл</h2>
+      <button
+        class="icon-button"
+        autofocus
+        aria-label="Закрыть объяснение"
+        (click)="closeDetails()"
+      >
+        ×
+      </button>
     </div>
     <p>
-      {{ store.familyName(family.familyId) }} ·
-      {{ family.isProvisional ? 'Известная сумма: ' : 'Итого: '
-      }}{{ (family.isProvisional ? family.knownScoreSum : family.totalScore) | decimal }}
+      <strong>{{ store.familyName(family.familyId) }}</strong>
+      · {{ family.isProvisional ? 'Пока известно: ' : 'Итого: '
+      }}{{ (family.isProvisional ? family.knownScoreSum : family.totalScore) | decimal }} баллов
     </p>
     <div class="table-scroll">
       <table>
         <thead>
           <tr>
-            <th>Критерий</th>
+            <th>За что оценка</th>
             <th>Баллы</th>
-            <th>Основание</th>
+            <th>Почему столько</th>
           </tr>
         </thead>
         <tbody>
@@ -197,17 +284,24 @@
             <tr>
               <td>{{ criterionNames[score.criterion] }}</td>
               <td>
-                {{ score.status === 'notApplicable' ? 'Не применяется' : (score.score | decimal) }}
+                {{
+                  omitted(score)
+                    ? 'Пропущено'
+                    : score.score === null
+                      ? 'Нет оценки'
+                      : (score.score | decimal)
+                }}
               </td>
               <td>
                 {{ score.explanation }}
                 <small>{{ score.evidence.source }}</small>
+                <pf-issues [issues]="score.issues" />
               </td>
             </tr>
           }
         </tbody>
       </table>
     </div>
-    <button class="primary" (click)="closeDetails()">Понятно</button>
+    <button class="primary" (click)="closeDetails()">Вернуться к таблице</button>
   </dialog>
 }

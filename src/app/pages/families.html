@@ -1,91 +1,93 @@
 @if (id) {
-  <a class="back-link" routerLink="/families">← Подтверждение семейств</a>
+  <a class="back-link" routerLink="/families">← Группы продукции</a>
   <pf-page-heading
-    [title]="id === 'new' ? 'Отдельное семейство для продукции' : 'Семейство «' + draft.name + '»'"
+    [title]="id === 'new' ? 'Новая группа продукции' : 'Группа продукции «' + draft.name + '»'"
     subtitle="Проверьте состав продукции, границы потока и основание группировки."
   />
-  <form #form="ngForm" (ngSubmit)="save()">
-    <label>
-      Название семейства
-      <input name="name" required maxlength="300" [(ngModel)]="draft.name" />
-    </label>
-    @if (family) {
-      <h2>Продукция в семействе</h2>
-      <div class="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Номенклатура</th>
-              <th>План мероприятий</th>
-              <th>Календарные дни</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (productId of family.productIds; track productId) {
+  <form pfEditForm #form="ngForm" (ngSubmit)="save()">
+    <fieldset [disabled]="!store.writable()">
+      <label>
+        Название группы продукции
+        <input name="name" required maxlength="300" [(ngModel)]="draft.name" />
+      </label>
+      @if (family) {
+        <h2>Изделия в этой группе</h2>
+        <div class="table-scroll">
+          <table>
+            <thead>
               <tr>
-                <td>{{ store.productName(productId) }}</td>
-                <td>См. исходные данные</td>
-                <td><a [routerLink]="['/products', productId]">Открыть данные</a></td>
-                <td><a [routerLink]="['/assignments', productId]">Изменить назначение</a></td>
+                <th>Номенклатура</th>
+                <th>План мероприятий</th>
+                <th>Календарные дни</th>
+                <th></th>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (productId of family.productIds; track productId) {
+                <tr>
+                  <td>{{ store.productName(productId) }}</td>
+                  <td>См. исходные данные</td>
+                  <td><a [routerLink]="['/products', productId]">Открыть данные</a></td>
+                  <td><a [routerLink]="['/assignments', productId]">Выбрать группу</a></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <div class="form-grid section">
+        <label>
+          Начало потока
+          <input name="start" [(ngModel)]="draft.startBoundary" />
+        </label>
+        <label>
+          Окончание потока
+          <input name="end" [(ngModel)]="draft.endBoundary" />
+        </label>
+        <label class="span-2">
+          Основание объединения или разделения
+          <textarea name="reason" rows="3" [(ngModel)]="draft.compositionReason"></textarea>
+        </label>
+        <label class="span-2">
+          Источник подтверждения
+          <input name="source" [(ngModel)]="draft.confirmationEvidence.source" />
+        </label>
       </div>
-    }
-    <div class="form-grid section">
-      <label>
-        Начало потока
-        <input name="start" [(ngModel)]="draft.startBoundary" />
-      </label>
-      <label>
-        Окончание потока
-        <input name="end" [(ngModel)]="draft.endBoundary" />
-      </label>
-      <label class="span-2">
-        Основание объединения или разделения
-        <textarea name="reason" rows="3" [(ngModel)]="draft.compositionReason"></textarea>
-      </label>
-      <label class="span-2">
-        Источник подтверждения
-        <input name="source" [(ngModel)]="draft.confirmationEvidence.source" />
-      </label>
-    </div>
-    <h2>Маршрут семейства</h2>
-    <pf-route-editor
-      [route]="draft.route"
-      [operations]="store.operations()"
-      [disabled]="!store.writable()"
-    />
-    <div class="callout">
-      <strong>Состав и границы потока проверяются вместе</strong>
-      <p>
-        Продукция входит только в одно семейство. После изменения состава подтверждение и зависимые
-        показатели нужно проверить повторно.
-      </p>
-    </div>
-    <label class="check-label">
-      <input
-        type="checkbox"
-        name="confirmed"
-        [(ngModel)]="draft.confirmed"
-        [disabled]="id === 'new'"
+      <h2>Порядок изготовления группы</h2>
+      <pf-route-editor
+        [route]="draft.route"
+        [operations]="store.operations()"
+        [disabled]="!store.writable()"
       />
-      Состав, маршрут и границы семейства подтверждены
-    </label>
-    @if (id === 'new') {
-      <p class="muted">
-        Сначала создайте семейство и назначьте продукцию, затем подтвердите состав.
-      </p>
-    }
-    <pf-evidence-editor [evidence]="draft.confirmationEvidence" title="Подтверждение семейства" />
-    <div class="page-actions">
-      <a class="text-button" routerLink="/families">Отмена</a>
-      <button class="primary" [disabled]="!store.writable() || !loaded() || form.invalid">
-        {{ id === 'new' ? 'Создать семейство' : 'Сохранить и пересчитать' }}
-      </button>
-    </div>
+      <div class="callout">
+        <strong>Состав и границы потока проверяются вместе</strong>
+        <p>
+          Продукция входит только в одно семейство. После изменения состава подтверждение и
+          зависимые показатели нужно проверить повторно.
+        </p>
+      </div>
+      <label class="check-label">
+        <input
+          type="checkbox"
+          name="confirmed"
+          [(ngModel)]="draft.confirmed"
+          [disabled]="id === 'new'"
+        />
+        Состав, маршрут и границы семейства подтверждены
+      </label>
+      @if (id === 'new') {
+        <p class="muted">
+          Сначала создайте семейство и назначьте продукцию, затем подтвердите состав.
+        </p>
+      }
+      <pf-evidence-editor [evidence]="draft.confirmationEvidence" title="Группы продукцииа" />
+      <div class="page-actions">
+        <a class="text-button" routerLink="/families">Отмена</a>
+        <button class="primary" [disabled]="!store.writable() || !loaded() || form.invalid">
+          {{ id === 'new' ? 'Создать группу продукции' : 'Сохранить и пересчитать' }}
+        </button>
+      </div>
+    </fieldset>
   </form>
   @if (id !== 'new' && store.writable()) {
     <details>
@@ -106,24 +108,23 @@
   }
 } @else {
   <pf-page-heading
-    title="Подтверждение семейств"
+    title="Группы продукции"
     subtitle="Объедините продукцию с одинаковым маршрутом и подтвердите границы каждого потока."
   />
   <div class="callout">
-    <strong>Семейство — кандидат на пилотный поток</strong>
-    <p>Проверьте порядок операций, состав продукции и различие длительности циклов.</p>
+    <strong>Каждая группа продукции — отдельный поток для сравнения</strong>
+    <p>
+      Объединяйте изделия с похожим порядком изготовления. Затем укажите начало и конец потока,
+      назначьте изделия в группу и подтвердите состав.
+    </p>
   </div>
   <div class="table-scroll">
     <table>
       <thead>
         <tr>
-          <th>Семейство и маршрут</th>
+          <th>Группа и порядок изготовления</th>
           <th>Продукция</th>
-          <th>
-            Выручка,
-            <br />
-            млн ₽
-          </th>
+          <th>Выручка, руб.</th>
           <th>Разница циклов</th>
           <th>Состояние</th>
         </tr>
@@ -138,7 +139,7 @@
               </a>
             </td>
             <td>{{ family.productIds.length }} поз.</td>
-            <td>{{ evaluation(family.id)?.revenue | decimal: true }}</td>
+            <td>{{ evaluation(family.id)?.revenue | decimal }}</td>
             <td>{{ cycle(family.id)?.cycleDifferencePercent | decimal }} %</td>
             <td>
               <span
@@ -152,38 +153,38 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="5">Семейства ещё не созданы.</td>
+            <td colspan="5">Группы продукции ещё не созданы.</td>
           </tr>
         }
       </tbody>
     </table>
   </div>
-  <a class="button" routerLink="/families/new">Создать семейство</a>
+  <a class="button" routerLink="/families/new">Создать группу продукции</a>
   <details>
     <summary>Предложения группировки по маршрутам</summary>
     @for (group of suggestions()?.groups; track $index) {
       <div class="callout">
-        <strong>Возможное семейство</strong>
+        <strong>Можно объединить в одну группу</strong>
         @for (productId of group.productIds; track productId) {
           <p>{{ store.productName(productId) }}</p>
         }
         <p>Разница циклов: {{ group.cycleDifferencePercent | decimal }} %</p>
         <pf-issues [issues]="group.issues" />
         <a routerLink="/families/new" [queryParams]="{ product: group.productIds[0] }">
-          Создать семейство на основе маршрута
+          Создать группу продукции на основе маршрута
         </a>
       </div>
     } @empty {
       <p>Предложений пока нет. Сначала заполните маршруты продукции.</p>
     }
   </details>
-  <h2>Назначение продукции</h2>
+  <h2>Распределение изделий по группам</h2>
   <div class="table-scroll">
     <table>
       <thead>
         <tr>
           <th>Продукция</th>
-          <th>Семейство</th>
+          <th>Группа продукции</th>
           <th></th>
         </tr>
       </thead>
@@ -192,7 +193,7 @@
           <tr>
             <td>{{ product.data.name }}</td>
             <td>{{ store.familyOf(product.id)?.data?.name || 'Не назначено' }}</td>
-            <td><a [routerLink]="['/assignments', product.id]">Изменить назначение</a></td>
+            <td><a [routerLink]="['/assignments', product.id]">Выбрать группу</a></td>
           </tr>
         }
       </tbody>
@@ -200,6 +201,6 @@
   </div>
   <div class="page-actions">
     <a class="text-button" routerLink="/matrix/families">Матрица семейств</a>
-    <a class="button primary" routerLink="/admission">Проверить допуск потоков</a>
+    <a class="button primary" routerLink="/admission">Далее: проверить условия участия →</a>
   </div>
 }

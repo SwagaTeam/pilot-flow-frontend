@@ -1,104 +1,125 @@
 <pf-page-heading
-  title="Продукция предприятия"
-  subtitle="Финансовые данные за выбранный период. Откройте позицию, чтобы проверить источники и показатели."
+  title="Продукция и выручка"
+  subtitle="Внесите изделия отдельными строками, как в Excel. Все суммы здесь и в карточках продукции указаны в рублях."
 />
 @if (store.evaluation(); as evaluation) {
-  <div
-    class="callout"
-    [class.success]="evaluation.remainderRevenue === '0'"
-    [class.warning]="evaluation.remainderRevenue !== '0'"
-  >
-    <strong>
-      Выручка сверена: {{ evaluation.reconciledRevenue | decimal: true }} из
-      {{ store.version()?.data?.totalRevenue | decimal: true }} млн ₽
-    </strong>
-    <p>
-      {{ store.products().length }} позиций. Неучтённый остаток —
-      {{ evaluation.remainderRevenue | decimal: true }} млн ₽.
-    </p>
+  <div class="summary-strip" aria-label="Сверка выручки">
+    <div>
+      <small>Выручка предприятия, руб.</small>
+      <strong>{{ store.version()?.data?.totalRevenue | decimal }}</strong>
+    </div>
+    <div>
+      <small>Внесено по продукции, руб.</small>
+      <strong>{{ evaluation.reconciledRevenue | decimal }}</strong>
+    </div>
+    <div>
+      <small>
+        {{
+          evaluation.remainderRevenue === '0'
+            ? 'Выручка распределена полностью'
+            : 'Осталось распределить, руб.'
+        }}
+      </small>
+      <strong>
+        {{
+          evaluation.remainderRevenue === '0'
+            ? 'Всё сходится'
+            : (evaluation.remainderRevenue | decimal)
+        }}
+      </strong>
+    </div>
   </div>
 }
+<pf-product-import />
 <div class="toolbar">
   <label class="search">
-    Поиск по продукции
+    Найти продукцию
     <input
-      placeholder="Название или код"
+      placeholder="Введите название или код изделия"
       [ngModel]="query()"
       (ngModelChange)="query.set($event); page.set(0)"
     />
   </label>
   <label>
-    Полнота данных
+    Какие строки показать
     <select [ngModel]="filter()" (ngModelChange)="filter.set($event); page.set(0)">
-      <option value="all">Все позиции</option>
+      <option value="all">Вся продукция</option>
       <option value="complete">Данные заполнены</option>
-      <option value="incomplete">Неполные данные</option>
+      <option value="incomplete">Есть незаполненные данные</option>
     </select>
   </label>
-  <a class="button" routerLink="/products/new">+ Добавить продукцию</a>
+  @if (store.version()?.state === 'draft') {
+    <a class="button primary" routerLink="/products/new">Добавить одно изделие</a>
+  }
 </div>
+<p class="table-note">
+  <i class="cell-sample result" aria-hidden="true"></i>
+  Доход рассчитывается автоматически: выручка минус затраты на сырьё. Чтобы изменить числа, нажмите
+  «Заполнить» в нужной строке.
+</p>
 <div class="table-scroll">
   <table class="products-table">
     <thead>
       <tr>
-        <th>Номенклатура</th>
-        <th class="number">
-          Выручка,
-          <br />
-          млн ₽
-        </th>
-        <th class="number">
-          Сырьё,
-          <br />
-          млн ₽
-        </th>
-        <th class="number">
-          Марж. доход,
-          <br />
-          млн ₽
-        </th>
-        <th>Данные</th>
+        <th class="row-number">№</th>
+        <th>Название продукции</th>
+        <th class="number">Выручка, руб.</th>
+        <th class="number">Затраты на сырьё, руб.</th>
+        <th class="number calculated">Доход после вычета сырья, руб.</th>
+        <th>Заполнение</th>
+        <th>Действие</th>
       </tr>
     </thead>
     <tbody>
-      @for (product of visible(); track product.id) {
+      @for (product of visible(); track product.id; let index = $index) {
         <tr>
+          <td class="row-number">{{ page() * pageSize() + index + 1 }}</td>
           <td>
-            <a class="row-link" [routerLink]="['/products', product.id]">
-              {{ product.data.name }}
-              <small>{{ product.data.productCode || 'Открыть исходные данные' }}</small>
-            </a>
+            <strong>{{ product.data.name }}</strong>
+            @if (product.data.productCode) {
+              <small>Код: {{ product.data.productCode }}</small>
+            }
           </td>
-          <td class="number">{{ product.data.revenue | decimal: true }}</td>
-          <td class="number">{{ product.data.rawMaterialCost | decimal: true }}</td>
-          <td class="number">{{ row(product.id)?.marginIncome | decimal: true }}</td>
+          <td class="number">{{ product.data.revenue | decimal }}</td>
+          <td class="number">{{ product.data.rawMaterialCost | decimal }}</td>
+          <td class="number calculated">{{ row(product.id)?.marginIncome | decimal }}</td>
           <td>
             <span
               class="badge"
               [class.good]="product.completeness === 'complete'"
               [class.caution]="product.completeness !== 'complete'"
             >
-              {{ product.completeness === 'complete' ? 'Заполнены' : 'Нужна проверка' }}
+              {{ product.completeness === 'complete' ? 'Данные есть' : 'Нужно дополнить' }}
             </span>
+          </td>
+          <td>
+            <a class="button" [routerLink]="['/products', product.id]">
+              {{ store.version()?.state === 'fixed' ? 'Посмотреть' : 'Заполнить' }}
+              <span class="sr-only">: {{ product.data.name }}</span>
+            </a>
           </td>
         </tr>
       } @empty {
         <tr>
-          <td colspan="5">
+          <td colspan="7">
             <div class="empty">
               <h2>
                 {{
-                  store.products().length ? 'Ничего не найдено' : 'Добавьте продукцию предприятия'
+                  store.products().length
+                    ? 'По этому запросу ничего не найдено'
+                    : 'Перенесите перечень продукции'
                 }}
               </h2>
               <p>
                 {{
                   store.products().length
-                    ? 'Попробуйте другое название или измените фильтр.'
-                    : 'Начните с перечня продукции, выручки и сырьевой себестоимости.'
+                    ? 'Измените название в поиске или покажите всю продукцию.'
+                    : 'Можно добавить изделия по одному или вставить сразу несколько строк из Excel.'
                 }}
               </p>
-              <a class="button" routerLink="/products/new">Добавить продукцию</a>
+              @if (!store.products().length && store.writable()) {
+                <a class="button primary" routerLink="/products/new">Добавить первое изделие</a>
+              }
             </div>
           </td>
         </tr>
@@ -107,21 +128,29 @@
   </table>
 </div>
 <div class="pagination">
-  <span>Показано {{ visible().length }} из {{ filtered().length }} позиций</span>
+  <span>Показано {{ visible().length }} из {{ filtered().length }} строк</span>
+  <label>
+    Строк на странице
+    <select [ngModel]="pageSize()" (ngModelChange)="pageSize.set(+$event); page.set(0)">
+      <option [ngValue]="25">25</option>
+      <option [ngValue]="50">50</option>
+      <option [ngValue]="100">100</option>
+    </select>
+  </label>
   <div>
     <button class="text-button" [disabled]="page() === 0" (click)="page.set(page() - 1)">
-      ← Назад
+      ← Предыдущие строки
     </button>
     <button
       class="text-button"
-      [disabled]="(page() + 1) * 10 >= filtered().length"
+      [disabled]="(page() + 1) * pageSize() >= filtered().length"
       (click)="page.set(page() + 1)"
     >
-      Далее →
+      Следующие строки →
     </button>
   </div>
 </div>
 <div class="page-actions">
-  <a class="text-button" routerLink="/validation">Проверить исходные данные</a>
-  <a class="button primary" routerLink="/routes">Перейти к маршрутам</a>
+  <a class="text-button" routerLink="/preparation">← О предприятии</a>
+  <a class="button primary" routerLink="/operations">Далее: производственные потоки →</a>
 </div>

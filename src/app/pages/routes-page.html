@@ -1,6 +1,6 @@
 @if (id) {
-  <a class="back-link" routerLink="/routes">← Маршруты продукции</a>
-  <pf-page-heading title="Маршрут продукции" [subtitle]="store.productName(id)" />
+  <a class="back-link" routerLink="/routes">← Порядок изготовления продукции</a>
+  <pf-page-heading title="Порядок изготовления изделия" [subtitle]="store.productName(id)" />
   <div class="callout">
     <strong>Порядок и повторения операций имеют значение</strong>
     <p>
@@ -9,31 +9,33 @@
     </p>
   </div>
   @if (route(); as route) {
-    <form (ngSubmit)="save()">
-      <pf-route-editor
-        [route]="route"
-        [operations]="store.operations()"
-        [disabled]="!store.writable()"
-      />
-      <div class="page-actions">
-        <a routerLink="/routes">Отмена</a>
-        <button class="primary" [disabled]="!store.writable()">Сохранить маршрут</button>
-      </div>
+    <form pfEditForm (ngSubmit)="save()">
+      <fieldset [disabled]="!store.writable()">
+        <pf-route-editor
+          [route]="route"
+          [operations]="store.operations()"
+          [disabled]="!store.writable()"
+        />
+        <div class="page-actions">
+          <a routerLink="/routes">Отмена</a>
+          <button class="primary" [disabled]="!store.writable()">Сохранить маршрут</button>
+        </div>
+      </fieldset>
     </form>
   } @else {
     <p>{{ loading() ? 'Загружаем маршрут…' : 'Маршрут недоступен.' }}</p>
   }
 } @else {
   <pf-page-heading
-    title="Маршруты продукции"
-    subtitle="Проверьте состав и последовательность операций для каждой позиции."
+    title="Порядок изготовления продукции"
+    subtitle="Для каждого изделия укажите, какие операции выполняются и в каком порядке. Например: резка → сварка → окраска."
   />
   <div class="table-scroll">
     <table>
       <thead>
         <tr>
           <th>Продукция</th>
-          <th>Семейство</th>
+          <th>Группа продукции</th>
           <th>Время маршрута, ч</th>
           <th>Календарные дни</th>
           <th></th>
@@ -46,7 +48,7 @@
             <td>{{ store.familyOf(product.id)?.data?.name || 'Не назначено' }}</td>
             <td>{{ duration(product.id) | decimal }}</td>
             <td>{{ product.data.calendarDurationDays | decimal }}</td>
-            <td><a [routerLink]="['/routes', product.id]">Открыть маршрут</a></td>
+            <td><a [routerLink]="['/routes', product.id]">Заполнить операции</a></td>
           </tr>
         } @empty {
           <tr>
@@ -95,6 +97,6 @@
   </details>
   <div class="page-actions">
     <a class="text-button" routerLink="/matrix/operations">Матрица операций</a>
-    <a class="button primary" routerLink="/families">Перейти к семействам</a>
+    <a class="button primary" routerLink="/families">Далее: группы продукции →</a>
   </div>
 }

@@ -31,13 +31,13 @@ export class DocumentsPage {
     },
     {
       key: 'familyMatrix',
-      title: 'Матрица семейств',
+      title: 'Таблица групп продукции (матрица семейств)',
       description: 'Состав продукции, маршруты и показатели семейств',
       path: '/matrix/families',
     },
     {
       key: 'selectionMatrix',
-      title: 'Матрица выбора',
+      title: 'Таблица сравнения потоков (матрица выбора)',
       description: 'Допуск, критерии, баллы и итоговые места',
       path: '/matrix/selection',
     },

@@ -1,98 +1,181 @@
-<a href="#content" class="skip-link">К содержимому</a>
-<header class="app-header">
-  <button
-    class="menu-toggle"
-    aria-label="Открыть навигацию"
-    [attr.aria-expanded]="menuOpen()"
-    (click)="menuOpen.set(!menuOpen())"
-  >
-    ☰
-  </button>
-  <a class="brand" routerLink="/preparation">Пилотный поток</a>
-  <div class="breadcrumb">
-    {{ store.version()?.data?.enterpriseName || 'Анализ предприятия' }}
-    <span>/</span>
-    Анализ №
-    {{ store.protocol()?.protocolNumber || store.version()?.versionNumber || '—' }}
-  </div>
-  <a class="environment" routerLink="/connection">
-    Мои анализы
-    <span aria-hidden="true">⌄</span>
-  </a>
-</header>
-<div class="app-layout">
-  <aside class="sidebar" [class.open]="menuOpen()">
-    <nav aria-label="Этапы анализа">
-      @for (group of groups; track group.title) {
-        <div class="nav-group">
-          <p>{{ group.title }}</p>
-          @for (item of group.items; track item.path) {
-            <a
-              [routerLink]="item.path"
-              [class.active]="active(item.path)"
-              [attr.aria-current]="active(item.path) ? 'page' : null"
-            >
-              {{ item.label }}
-            </a>
-          }
-        </div>
-      }
-    </nav>
-    <div class="sidebar-bottom">
-      <small>
-        {{ store.version()?.state === 'fixed' ? 'Решение зафиксировано' : 'Черновик анализа' }}
-      </small>
-      <span>Оператор</span>
-      <strong>{{ store.identity()?.displayName || 'Не подключён' }}</strong>
-      <a routerLink="/connection">Анализы и подключение</a>
-    </div>
-  </aside>
-  <main id="content" class="content" tabindex="-1">
-    <div class="content-body">
-      @if (store.error(); as error) {
-        <div class="error-panel" role="alert">
-          <strong>{{ error.message }}</strong>
-          <pf-issues [issues]="error.issues" />
-          @if (error.traceId) {
-            <small>Код: {{ error.code }} · запрос {{ error.traceId }}</small>
-          }
-          <div class="inline-action">
-            <button class="button" (click)="store.open()" [disabled]="store.busy()">
-              Перечитать анализ
-            </button>
-            <a routerLink="/connection">Подключение</a>
-            <button class="text-button" (click)="store.error.set(null)">Закрыть</button>
-          </div>
-        </div>
-      }
-      @if (store.notice()) {
-        <div class="callout success" role="status">{{ store.notice() }}</div>
-      }
-      @if (url().startsWith('/connection')) {
-        <router-outlet />
-      } @else if (store.version()) {
-        <router-outlet />
-      } @else if (store.busy()) {
-        <div class="loading" role="status">
-          <span class="spinner"></span>
-          <h1>Загружаем анализ</h1>
-          <p>Проверяем продукцию, семейства и расчёты…</p>
-        </div>
-      } @else if (!store.error()) {
-        <div class="empty">
-          <h1>Откройте анализ</h1>
-          <a routerLink="/connection" class="button primary">К списку анализов</a>
-        </div>
+@if (url().startsWith('/login')) {
+  <router-outlet />
+} @else {
+  <a href="#content" class="skip-link">К содержимому</a>
+  <header class="app-header">
+    <button
+      class="menu-toggle"
+      aria-label="Открыть шаги работы"
+      [attr.aria-expanded]="menuOpen()"
+      (click)="menuOpen.set(!menuOpen())"
+    >
+      ☰
+    </button>
+    <a class="brand" routerLink="/preparation">
+      <span class="brand-symbol" aria-hidden="true">П</span>
+      Пилотный поток
+    </a>
+    <div class="breadcrumb">
+      <strong>
+        {{ store.version()?.data?.enterpriseName || 'Выбор потока для пилотного проекта' }}
+      </strong>
+      @if (store.version()) {
+        <small>
+          {{ store.version()?.data?.title }} · Версия {{ store.version()?.versionNumber }}
+        </small>
       }
     </div>
-    <footer class="app-footer">
-      <span>
-        {{ store.version()?.state === 'fixed' ? 'Зафиксированная версия' : 'Черновик анализа' }}
-        @if (store.version()?.updatedAt) {
-          · {{ store.version()?.updatedAt | date: 'dd.MM.yyyy, HH:mm' }}
+    <a class="button environment" routerLink="/connection">Мои анализы</a>
+  </header>
+  <div class="app-layout">
+    <aside class="sidebar" [class.open]="menuOpen()">
+      <p class="sidebar-title">ПОРЯДОК РАБОТЫ</p>
+      <nav aria-label="Шесть шагов выбора потока">
+        @for (item of steps; track item.number) {
+          <a
+            class="step-link"
+            [routerLink]="item.path"
+            [class.active]="step()?.number === item.number"
+            [attr.aria-current]="step()?.number === item.number ? 'step' : null"
+          >
+            <span class="step-number">{{ item.number }}</span>
+            <span>
+              <strong>{{ item.title }}</strong>
+              <small>{{ stepStatus(item.number) || item.description }}</small>
+            </span>
+          </a>
         }
-      </span>
-      <span>{{ store.saving() ? 'Сохраняем…' : 'Пилотный поток' }}</span>
-    </footer>
-  </main>
-</div>
+      </nav>
+      <div class="sidebar-note">
+        <strong>Как в рабочей книге</strong>
+        <p>Заполняйте листы по порядку. К любому листу можно вернуться.</p>
+      </div>
+      <div class="sidebar-bottom">
+        <small>Учётная запись</small>
+        <strong>
+          {{
+            store.identity()?.displayName ||
+              (session.authenticated() ? 'Вход выполнен' : 'Сессия завершена')
+          }}
+        </strong>
+        <a routerLink="/connection">Открыть другой анализ</a>
+      </div>
+    </aside>
+    <main id="content" class="content" tabindex="-1">
+      @if (store.version() && step(); as current) {
+        <div class="workbook-bar">
+          <span>
+            Лист
+            <strong>{{ current.number }} из 6</strong>
+          </span>
+          <span class="save-state" [class.pending]="changes.dirty()" role="status">
+            @if (store.saving()) {
+              Сохраняем изменения…
+            } @else if (changes.dirty()) {
+              Есть несохранённые изменения
+            } @else if (store.version()?.state === 'fixed') {
+              Решение сохранено · только просмотр
+            } @else {
+              Сохранено
+              @if (store.version()?.updatedAt) {
+                в {{ store.version()?.updatedAt | date: 'HH:mm' }}
+              }
+            }
+          </span>
+        </div>
+        @if (current.sections.length) {
+          <nav class="sheet-tabs" aria-label="Разделы текущего шага">
+            @for (section of current.sections; track section.path) {
+              <a
+                [routerLink]="section.path"
+                [class.active]="activeSection(section.path)"
+                [attr.aria-current]="activeSection(section.path) ? 'page' : null"
+              >
+                {{ section.label }}
+              </a>
+            }
+          </nav>
+        }
+      }
+      <div class="content-body">
+        @if (session.problem()) {
+          <div class="callout" role="status">
+            {{ session.problem() }}
+            @if (!session.authenticated()) {
+              <a routerLink="/login" [queryParams]="{ returnUrl: url() }">Войти снова</a>
+            }
+          </div>
+        }
+        @if (store.error(); as error) {
+          <div class="error-panel" role="alert">
+            <strong>{{ error.message }}</strong>
+            <pf-issues [issues]="error.issues" />
+            @if (error.traceId) {
+              <details>
+                <summary>Сведения для технической поддержки</summary>
+                <small>Код: {{ error.code }} · запрос {{ error.traceId }}</small>
+              </details>
+            }
+            <div class="inline-action">
+              @if (store.version()) {
+                <button class="button" (click)="reloadSaved()" [disabled]="store.busy()">
+                  Загрузить сохранённые данные
+                </button>
+              }
+              <a routerLink="/connection">Вернуться к моим анализам</a>
+              <button class="text-button" (click)="store.error.set(null)">Закрыть сообщение</button>
+            </div>
+          </div>
+        }
+        @if (store.notice()) {
+          <div class="callout success" role="status">{{ store.notice() }}</div>
+        }
+        @if (store.version()?.state === 'fixed' && !url().startsWith('/connection')) {
+          <div class="callout">
+            <strong>Вы просматриваете принятое решение.</strong>
+            <p>
+              Чтобы изменить данные, откройте «Протокол и печать» и создайте новый черновик. Этот
+              комплект останется сохранённым.
+            </p>
+            <a routerLink="/documents">К сохранённым документам →</a>
+          </div>
+        }
+        @if (url().startsWith('/connection') || store.version()) {
+          <router-outlet />
+        } @else if (store.busy()) {
+          <div class="loading" role="status">
+            <span class="spinner"></span>
+            <h1>Открываем ваш анализ</h1>
+            <p>Загружаем сохранённые таблицы и результаты…</p>
+          </div>
+        } @else if (!store.error()) {
+          <div class="empty">
+            <h1>Откройте анализ предприятия</h1>
+            <p>Выберите сохранённую работу или начните новую.</p>
+            <a routerLink="/connection" class="button primary">Открыть мои анализы</a>
+          </div>
+        }
+      </div>
+      <footer class="app-footer">
+        <span>Выбор производственного потока для пилотного проекта</span>
+        <a routerLink="/rules">Методика и пояснения к оценке</a>
+      </footer>
+    </main>
+  </div>
+}
+<dialog
+  #leaveDialog
+  class="dialog leave-dialog"
+  aria-labelledby="leave-title"
+  (cancel)="$event.preventDefault(); changes.choose(false)"
+>
+  <h2 id="leave-title">Сохраните изменения перед переходом</h2>
+  <p>
+    На этом листе есть новые данные. Останьтесь и завершите их сохранение. Если уйти сейчас,
+    введённые изменения пропадут.
+  </p>
+  <div class="dialog-actions">
+    <button class="button primary" (click)="changes.choose(false)">Остаться на листе</button>
+    <button class="text-button" (click)="changes.choose(true)">Уйти без сохранения</button>
+  </div>
+</dialog>

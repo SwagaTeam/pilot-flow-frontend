@@ -1,3 +1,4 @@
+import { EditForm } from '../shared/edit-form';
 import { RouteEditor } from '../shared/route-editor';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -10,7 +11,7 @@ import { DecimalPipe } from '../shared/format';
 
 @Component({
   selector: 'pf-routes',
-  imports: [RouteEditor, FormsModule, RouterLink, PageHeading, DecimalPipe],
+  imports: [EditForm, RouteEditor, FormsModule, RouterLink, PageHeading, DecimalPipe],
   templateUrl: './routes-page.html',
 })
 export class RoutesPage {

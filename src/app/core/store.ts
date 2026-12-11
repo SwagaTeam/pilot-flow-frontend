@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { ApiError, PilotApi } from './api';
 import { AnalysisData, AnalysisReader } from './analysis-reader';
+import { UnsavedChanges } from './unsaved-changes';
 import {
   Version,
   Product,
@@ -19,6 +20,7 @@ import {
 export class AnalysisStore {
   readonly api = inject(PilotApi);
   private readonly reader = inject(AnalysisReader);
+  private readonly changes = inject(UnsavedChanges);
   readonly version = signal<Version | null>(null);
   readonly products = signal<Product[]>([]);
   readonly operations = signal<Operation[]>([]);
@@ -79,7 +81,10 @@ export class AnalysisStore {
     this.busy.set(true);
     this.error.set(null);
     this.etag.set(null);
-    if (this.version()?.id !== versionId) this.version.set(null);
+    if (this.version()?.id !== versionId) {
+      this.version.set(null);
+      this.notice.set('');
+    }
     try {
       const analysis = await this.reader.load(this.versionPath);
       // A slow previous request must not replace the analysis opened more recently.
@@ -144,6 +149,7 @@ export class AnalysisStore {
         data,
         etag ?? undefined,
       );
+      this.changes.dirty.set(false);
       await this.open();
       this.notice.set(
         this.error()

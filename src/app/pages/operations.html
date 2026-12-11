@@ -1,49 +1,51 @@
 <pf-page-heading
-  title="Справочник операций"
-  subtitle="Операции и агрегированные группы используются в маршрутах продукции и семейств."
+  title="Список производственных операций"
+  subtitle="Сначала перечислите операции, которые выполняются на предприятии: резка, сварка, сборка. На следующем экране выберете порядок этих операций для каждого изделия."
 />
 @if (id) {
   <a routerLink="/operations">← Все операции</a>
   @if (draft(); as draft) {
-    <form #form="ngForm" (ngSubmit)="save()">
-      <div class="form-grid">
-        <label>
-          Название
-          <input name="name" required maxlength="300" [(ngModel)]="draft.name" />
-        </label>
-        <label>
-          Вид
-          <select name="kind" [(ngModel)]="draft.kind">
-            <option value="operation">Операция</option>
-            <option value="equipment">Оборудование</option>
-            <option value="workplace">Рабочее место</option>
-            <option value="section">Участок</option>
-          </select>
-        </label>
-        <label>
-          Рабочее место
-          <input name="workplace" [(ngModel)]="draft.workplaceName" />
-        </label>
-        <label>
-          Охват агрегирования, %
-          <input
-            name="coverage"
-            inputmode="decimal"
-            [(ngModel)]="draft.aggregationCoveragePercent"
-            (ngModelChange)="draft.aggregationCoveragePercent = $event || null"
-          />
-        </label>
-      </div>
-      <pf-evidence-editor
-        [evidence]="draft.aggregationEvidence"
-        title="Подтверждение агрегирования"
-      />
-      <div class="page-actions">
-        <a routerLink="/operations">Отмена</a>
-        <button class="primary" [disabled]="form.invalid || !store.writable()">
-          Сохранить операцию
-        </button>
-      </div>
+    <form pfEditForm #form="ngForm" (ngSubmit)="save()">
+      <fieldset [disabled]="!store.writable()">
+        <div class="form-grid">
+          <label>
+            Название
+            <input name="name" required maxlength="300" [(ngModel)]="draft.name" />
+          </label>
+          <label>
+            Вид
+            <select name="kind" [(ngModel)]="draft.kind">
+              <option value="operation">Операция</option>
+              <option value="equipment">Оборудование</option>
+              <option value="workplace">Рабочее место</option>
+              <option value="section">Участок</option>
+            </select>
+          </label>
+          <label>
+            Рабочее место
+            <input name="workplace" [(ngModel)]="draft.workplaceName" />
+          </label>
+          <label>
+            Доля операций, объединённых в группу, %
+            <input
+              name="coverage"
+              inputmode="decimal"
+              [(ngModel)]="draft.aggregationCoveragePercent"
+              (ngModelChange)="draft.aggregationCoveragePercent = $event || null"
+            />
+          </label>
+        </div>
+        <pf-evidence-editor
+          [evidence]="draft.aggregationEvidence"
+          title="Подтверждение агрегирования"
+        />
+        <div class="page-actions">
+          <a routerLink="/operations">Отмена</a>
+          <button class="primary" [disabled]="form.invalid || !store.writable()">
+            Сохранить операцию
+          </button>
+        </div>
+      </fieldset>
     </form>
     @if (id !== 'new' && store.writable()) {
       <details>
@@ -77,12 +79,19 @@
             <td>{{ operation.data.name }}</td>
             <td>{{ kinds[operation.data.kind] }}</td>
             <td>{{ operation.data.workplaceName }}</td>
-            <td><a [routerLink]="['/operations', operation.id]">Открыть</a></td>
+            <td><a [routerLink]="['/operations', operation.id]">Изменить</a></td>
           </tr>
         } @empty {
           <tr><td colspan="4">Операции пока не добавлены.</td></tr>
         }
       </tbody>
     </table>
+  </div>
+}
+
+@if (!id) {
+  <div class="page-actions">
+    <a routerLink="/products">← К продукции и выручке</a>
+    <a class="button primary" routerLink="/routes">Далее: порядок изготовления →</a>
   </div>
 }

@@ -1,5 +1,25 @@
 import { Routes } from '@angular/router';
-export const routes: Routes = [
+import { inject } from '@angular/core';
+import { AnalysisStore } from './core/store';
+import { AuthSession, safeReturnUrl } from './core/session';
+import { Router } from '@angular/router';
+import { UnsavedChanges } from './core/unsaved-changes';
+
+const confirmUnsavedChanges = () =>
+  !inject(AnalysisStore).saving() && inject(UnsavedChanges).confirmNavigation();
+const requireSession = async (_route: unknown, state: { url: string }) => {
+  const session = inject(AuthSession);
+  const router = inject(Router);
+  await session.initialize();
+  return (
+    session.authenticated() ||
+    router.createUrlTree(['/login'], { queryParams: { returnUrl: safeReturnUrl(state.url) } })
+  );
+};
+
+const pages: Routes = [
+  { path: 'login', loadComponent: () => import('./pages/login').then((m) => m.LoginPage) },
+  { path: 'login/callback', loadComponent: () => import('./pages/login').then((m) => m.LoginPage) },
   { path: '', pathMatch: 'full', redirectTo: 'connection' },
   {
     path: 'preparation',
@@ -68,3 +88,9 @@ export const routes: Routes = [
   { path: 'rules', loadComponent: () => import('./pages/rules').then((m) => m.RulesPage) },
   { path: '**', redirectTo: 'preparation' },
 ];
+
+export const routes: Routes = pages.map((page) =>
+  page.loadComponent && !page.path?.startsWith('login')
+    ? { ...page, canActivate: [requireSession], canDeactivate: [confirmUnsavedChanges] }
+    : page,
+);

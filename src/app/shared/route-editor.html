@@ -1,62 +1,124 @@
 <fieldset [disabled]="disabled()">
-  @for (step of route().steps; track step.occurrenceId; let index = $index) {
-    <div class="route-step">
-      <h3>Операция {{ index + 1 }}</h3>
-      <div class="form-grid">
-        <label>
-          Операция
-          <select [(ngModel)]="step.operationId" [ngModelOptions]="{ standalone: true }">
-            @for (operation of operations(); track operation.id) {
-              <option [value]="operation.id">{{ operation.data.name }}</option>
-            }
-          </select>
-        </label>
-        <label>
-          Рабочее место
-          <input [(ngModel)]="step.workplaceName" [ngModelOptions]="{ standalone: true }" />
-        </label>
-        <label>
-          Длительность, ч
-          <input
-            inputmode="decimal"
-            [(ngModel)]="step.durationHours"
-            (ngModelChange)="step.durationHours = $event || null"
-            [ngModelOptions]="{ standalone: true }"
-          />
-        </label>
-      </div>
-      <pf-evidence-editor [evidence]="step.evidence" title="Источник длительности операции" />
-      <div class="toolbar">
-        <button
-          type="button"
-          class="text-button"
-          [disabled]="disabled() || index === 0"
-          (click)="move(index, -1)"
-        >
-          Выше
-        </button>
-        <button
-          type="button"
-          class="text-button"
-          [disabled]="disabled() || index === route().steps.length - 1"
-          (click)="move(index, 1)"
-        >
-          Ниже
-        </button>
-        <button type="button" class="text-button" (click)="remove(index)">
-          Убрать из маршрута
-        </button>
-      </div>
-    </div>
-  } @empty {
-    <p class="muted">Маршрут пуст. Добавьте операции из справочника.</p>
-  }
+  <p class="table-note">
+    Добавляйте операции в порядке выполнения. Одну операцию можно использовать несколько раз. Время
+    указывайте в часах; 1,5 — это полтора часа.
+  </p>
+  <div class="table-scroll">
+    <table class="route-table">
+      <thead>
+        <tr>
+          <th class="row-number">№</th>
+          <th>Производственная операция</th>
+          <th>Где выполняется</th>
+          <th>Время, ч</th>
+          <th>Изменить порядок</th>
+          <th>Действие</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (step of route().steps; track step.occurrenceId; let index = $index) {
+          <tr>
+            <td class="row-number">{{ index + 1 }}</td>
+            <td>
+              <select
+                [(ngModel)]="step.operationId"
+                [ngModelOptions]="{ standalone: true }"
+                [attr.aria-label]="'Операция в строке ' + (index + 1)"
+              >
+                @for (operation of operations(); track operation.id) {
+                  <option [value]="operation.id">{{ operation.data.name }}</option>
+                }
+              </select>
+            </td>
+            <td>
+              <input
+                [(ngModel)]="step.workplaceName"
+                [ngModelOptions]="{ standalone: true }"
+                [attr.aria-label]="'Рабочее место в строке ' + (index + 1)"
+              />
+            </td>
+            <td>
+              <input
+                inputmode="decimal"
+                pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                [(ngModel)]="step.durationHours"
+                (ngModelChange)="step.durationHours = $event || null"
+                [ngModelOptions]="{ standalone: true }"
+                [attr.aria-label]="'Длительность в часах в строке ' + (index + 1)"
+              />
+            </td>
+            <td>
+              <div class="row-tools">
+                <button
+                  type="button"
+                  data-changes
+                  class="button"
+                  [disabled]="disabled() || index === 0"
+                  (click)="move(index, -1)"
+                  [attr.aria-label]="'Передвинуть строку ' + (index + 1) + ' выше'"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  data-changes
+                  class="button"
+                  [disabled]="disabled() || index === route().steps.length - 1"
+                  (click)="move(index, 1)"
+                  [attr.aria-label]="'Передвинуть строку ' + (index + 1) + ' ниже'"
+                >
+                  ↓
+                </button>
+              </div>
+            </td>
+            <td>
+              <button
+                type="button"
+                data-changes
+                class="text-button"
+                [disabled]="disabled()"
+                (click)="remove(index)"
+                [attr.aria-label]="'Убрать операцию в строке ' + (index + 1)"
+              >
+                Убрать
+              </button>
+            </td>
+          </tr>
+          <tr class="route-source">
+            <td></td>
+            <td colspan="5">
+              <pf-evidence-editor
+                [evidence]="step.evidence"
+                [title]="'Источник времени операции ' + (index + 1)"
+              />
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6">
+              <div class="empty">
+                <h3>Добавьте первую операцию</h3>
+                <p>
+                  Например: резка, затем сварка, затем окраска. Операции выбираются из списка на
+                  предыдущем экране.
+                </p>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
   <button
     type="button"
+    data-changes
     class="button"
     [disabled]="disabled() || !operations().length"
     (click)="add()"
   >
-    Добавить операцию в маршрут
+    Добавить следующую операцию
   </button>
+  @if (!operations().length) {
+    <p class="callout warning">Сначала заполните «Список операций» в начале этого шага.</p>
+  }
 </fieldset>

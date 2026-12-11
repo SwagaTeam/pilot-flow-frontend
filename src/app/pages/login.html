@@ -1,0 +1,21 @@
+<main class="login-screen">
+  <section class="login-card" aria-labelledby="login-title">
+    <div class="login-mark" aria-hidden="true">П</div>
+    <p class="login-product">ПИЛОТНЫЙ ПОТОК</p>
+    <h1 id="login-title">Вход в систему</h1>
+    <p>Войдите с учётной записью предприятия, чтобы продолжить работу с анализами.</p>
+    @if (session.problem() || error()) {
+      <div class="callout danger" role="alert">{{ error() || session.problem() }}</div>
+    }
+    @if (session.authenticated()) {
+      <p role="status">Открываем вашу работу…</p>
+    } @else {
+      <button class="button primary login-submit" [disabled]="busy()" (click)="login()">
+        {{ busy() ? 'Открываем страницу входа…' : 'Войти с учётной записью' }}
+      </button>
+    }
+    <p class="login-help">
+      Логин и пароль вводятся на защищённой странице входа вашего предприятия.
+    </p>
+  </section>
+</main>

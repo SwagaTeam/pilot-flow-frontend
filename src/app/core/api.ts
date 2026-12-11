@@ -27,14 +27,28 @@ export class PilotApi {
   readonly session = inject(AuthSession);
   private readonly config = inject(APP_CONFIG);
 
-  connect(token: string): void {
-    this.session.connect(token);
-  }
-  private async headers(etag?: string): Promise<HttpHeaders> {
-    const token = await this.session.accessToken();
+  private headers(token: string, etag?: string): HttpHeaders {
     let headers = new HttpHeaders({ Authorization: `Bearer ${token}` });
     if (etag) headers = headers.set('If-Match', etag);
     return headers;
+  }
+
+  private async withSession<T>(send: (token: string) => Promise<T>): Promise<T> {
+    const token = await this.session.accessToken();
+    try {
+      return await send(token);
+    } catch (error) {
+      if (!(error instanceof HttpErrorResponse) || error.status !== 401) throw error;
+      // Authentication rejected the request before any business operation ran.
+      const renewed = await this.session.refreshAfterRejection(token);
+      try {
+        return await send(renewed);
+      } catch (retryError) {
+        if (retryError instanceof HttpErrorResponse && retryError.status === 401)
+          this.session.requireLogin();
+        throw retryError;
+      }
+    }
   }
 
   /** Fetch all server pages, rejecting revisions mixed by concurrent changes. */
@@ -59,11 +73,13 @@ export class PilotApi {
 
   async get<T>(path: string): Promise<ApiResult<T>> {
     try {
-      const response = await firstValueFrom(
-        this.http.get<T>(`${this.config.apiBaseUrl}${path}`, {
-          headers: await this.headers(),
-          observe: 'response',
-        }),
+      const response = await this.withSession((token) =>
+        firstValueFrom(
+          this.http.get<T>(`${this.config.apiBaseUrl}${path}`, {
+            headers: this.headers(token),
+            observe: 'response',
+          }),
+        ),
       );
       return { data: response.body as T, etag: response.headers.get('ETag') };
     } catch (error) {
@@ -81,12 +97,14 @@ export class PilotApi {
       throw new ApiError('Не получена версия данных. Обновите анализ перед сохранением.');
     }
     try {
-      const response = await firstValueFrom(
-        this.http.request<T>(method, `${this.config.apiBaseUrl}${path}`, {
-          body,
-          headers: await this.headers(etag),
-          observe: 'response',
-        }),
+      const response = await this.withSession((token) =>
+        firstValueFrom(
+          this.http.request<T>(method, `${this.config.apiBaseUrl}${path}`, {
+            body,
+            headers: this.headers(token, etag),
+            observe: 'response',
+          }),
+        ),
       );
       return { data: response.body as T, etag: response.headers.get('ETag') };
     } catch (error) {
@@ -96,11 +114,13 @@ export class PilotApi {
 
   async download(path: string, filename: string): Promise<void> {
     try {
-      const blob = await firstValueFrom(
-        this.http.get(`${this.config.apiBaseUrl}${path}`, {
-          headers: await this.headers(),
-          responseType: 'blob',
-        }),
+      const blob = await this.withSession((token) =>
+        firstValueFrom(
+          this.http.get(`${this.config.apiBaseUrl}${path}`, {
+            headers: this.headers(token),
+            responseType: 'blob',
+          }),
+        ),
       );
       const url = URL.createObjectURL(blob);
       const downloadLink = document.createElement('a');
@@ -132,11 +152,11 @@ export class PilotApi {
       case 412:
         return 'Данные изменились в другой сессии. Ваши поля сохранены на экране. Скопируйте изменения и перечитайте анализ перед повторным сохранением.';
       case 401:
-        return 'Сессия не авторизована. Войдите повторно на странице анализов.';
+        return 'Сессия завершена. Войдите в систему снова.';
       case 0:
       case 502:
       case 504:
-        return 'API недоступен. Проверьте запуск бэкенда и адрес API в конфигурации.';
+        return 'Не удалось связаться с сервером. Проверьте подключение к сети и повторите попытку. Если ошибка повторяется, обратитесь к администратору.';
       default:
         return detail || 'Запрос не выполнен. Попробуйте ещё раз.';
     }

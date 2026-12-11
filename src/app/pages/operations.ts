@@ -1,3 +1,5 @@
+import { DecimalInput } from '../shared/decimal-input';
+import { EditForm } from '../shared/edit-form';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -9,7 +11,7 @@ import { PageHeading } from '../shared/ui';
 
 @Component({
   selector: 'pf-operations',
-  imports: [FormsModule, RouterLink, EvidenceEditor, PageHeading],
+  imports: [DecimalInput, EditForm, FormsModule, RouterLink, EvidenceEditor, PageHeading],
   templateUrl: './operations.html',
 })
 export class OperationsPage {

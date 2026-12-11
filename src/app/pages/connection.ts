@@ -16,9 +16,6 @@ export class ConnectionPage {
   readonly store = inject(AnalysisStore);
   readonly session = this.store.api.session;
   private readonly router = inject(Router);
-  username = '';
-  password = '';
-  token = '';
   title = '';
   search = '';
   readonly analyses = signal<Analysis[]>([]);
@@ -28,17 +25,6 @@ export class ConnectionPage {
 
   constructor() {
     if (this.session.authenticated()) void this.load();
-  }
-  async login(manualToken = false): Promise<void> {
-    await this.run(async () => {
-      this.store.clear();
-      if (manualToken) this.store.api.connect(this.token);
-      else await this.session.login(this.username, this.password);
-      this.password = '';
-      this.token = '';
-      await this.readAnalyses();
-    });
-    this.password = '';
   }
   async load(): Promise<void> {
     await this.run(() => this.readAnalyses());
@@ -76,12 +62,12 @@ export class ConnectionPage {
       if (!this.store.error()) await this.router.navigateByUrl('/preparation');
     });
   }
-  logout(): void {
-    this.session.logout();
+  async logout(): Promise<void> {
     this.store.clear();
     this.analyses.set([]);
     this.versions.set([]);
     this.selectedAnalysis.set(null);
+    await this.session.logout();
   }
   private async run(action: () => Promise<void>): Promise<void> {
     this.busy.set(true);

@@ -1,3 +1,5 @@
+import { inject, provideAppInitializer } from '@angular/core';
+import { AuthSession } from './app/core/session';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter, RouteReuseStrategy, withInMemoryScrolling } from '@angular/router';
@@ -13,6 +15,7 @@ async function start(): Promise<void> {
   await bootstrapApplication(App, {
     providers: [
       provideHttpClient(),
+      provideAppInitializer(() => inject(AuthSession).initialize()),
       { provide: APP_CONFIG, useValue: config },
       provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'top' })),
       { provide: RouteReuseStrategy, useClass: EntityRouteReuseStrategy },

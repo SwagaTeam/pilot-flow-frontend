@@ -1,3 +1,4 @@
+import { EditForm } from '../shared/edit-form';
 import { RouteEditor } from '../shared/route-editor';
 import { Issues } from '../shared/ui';
 import { EvidenceEditor } from '../shared/evidence-editor';
@@ -12,7 +13,16 @@ import { DecimalPipe } from '../shared/format';
 
 @Component({
   selector: 'pf-families',
-  imports: [RouteEditor, Issues, EvidenceEditor, FormsModule, RouterLink, PageHeading, DecimalPipe],
+  imports: [
+    EditForm,
+    RouteEditor,
+    Issues,
+    EvidenceEditor,
+    FormsModule,
+    RouterLink,
+    PageHeading,
+    DecimalPipe,
+  ],
   templateUrl: './families.html',
 })
 export class FamiliesPage {

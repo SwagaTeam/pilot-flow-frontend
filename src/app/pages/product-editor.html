@@ -1,161 +1,215 @@
-<a class="back-link" routerLink="/products">← Продукция предприятия</a>
+<a class="back-link" routerLink="/products">← К таблице продукции</a>
 <pf-page-heading
-  [title]="isNew ? 'Добавить продукцию' : 'Исходные данные продукции'"
-  [subtitle]="draft.name || 'Заполните известные данные. Неизвестные значения оставьте пустыми.'"
+  [title]="isNew ? 'Добавить продукцию' : 'Заполнить данные изделия'"
+  [subtitle]="
+    draft.name || 'Внесите известные числа. Пустое поле означает отсутствие данных, а не ноль.'
+  "
 />
 @if (isNew || product) {
   <pf-issues [issues]="product?.issues ?? []" />
-  <form #form="ngForm" (ngSubmit)="save()">
-    <div class="form-grid">
-      <label>
-        Наименование
-        <input required maxlength="300" name="name" [(ngModel)]="draft.name" />
-      </label>
-      <label>
-        Код продукции
-        <input maxlength="100" name="code" [(ngModel)]="draft.productCode" />
-      </label>
-      <label>
-        Объём продаж
-        <input
-          name="volume"
-          inputmode="decimal"
-          pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-          [(ngModel)]="draft.salesVolume"
-          (ngModelChange)="draft.salesVolume = $event || null"
+  <form pfEditForm #form="ngForm" (ngSubmit)="save()">
+    <fieldset [disabled]="!store.writable() || !loaded()">
+      <section class="form-section">
+        <div class="section-heading">
+          <span class="section-marker">1</span>
+          <h2>Что выпускает предприятие</h2>
+        </div>
+        <div class="form-grid">
+          <label>
+            Название изделия
+            <input
+              required
+              maxlength="300"
+              name="name"
+              [(ngModel)]="draft.name"
+              placeholder="Например: Основание «Стандарт 800»"
+            />
+          </label>
+          <label>
+            Код изделия, если есть
+            <input
+              maxlength="100"
+              name="code"
+              [(ngModel)]="draft.productCode"
+              placeholder="Артикул или код из учётной системы"
+            />
+          </label>
+          <label>
+            Количество проданной продукции за финансовый период
+            <input
+              name="volume"
+              inputmode="decimal"
+              pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+              [(ngModel)]="draft.salesVolume"
+              (ngModelChange)="draft.salesVolume = $event || null"
+            />
+          </label>
+          <pf-unit-select [value]="draft.unitCode" (valueChange)="draft.unitCode = $event ?? ''" />
+        </div>
+      </section>
+      <section class="form-section">
+        <div class="section-heading">
+          <span class="section-marker">2</span>
+          <h2>Выручка и сырьевые затраты</h2>
+        </div>
+        <p>
+          Числа за тот же период, что указан на листе «О предприятии». Все суммы — в рублях, без
+          пересчёта в миллионы.
+        </p>
+        <div class="form-grid">
+          <label>
+            Выручка от продажи этого изделия, руб.
+            <input
+              name="revenue"
+              inputmode="decimal"
+              pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+              [(ngModel)]="draft.revenue"
+              (ngModelChange)="draft.revenue = $event || null"
+              placeholder="Например: 90 000 000"
+            />
+          </label>
+          <label>
+            Затраты на сырьё и материалы, руб.
+            <input
+              name="raw"
+              inputmode="decimal"
+              pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+              [(ngModel)]="draft.rawMaterialCost"
+              (ngModelChange)="draft.rawMaterialCost = $event || null"
+              placeholder="Например: 63 000 000"
+            />
+            <small>Из выручки программа вычтет эту сумму и получит маржинальный доход.</small>
+          </label>
+          @if (draft.rawMaterialCost === null || draft.revenue === null) {
+            <label class="span-2">
+              Если учётных данных нет — объясните почему
+              <textarea
+                name="financialMissing"
+                rows="2"
+                [(ngModel)]="draft.financialEvidence.missingReason"
+                maxlength="2000"
+                placeholder="Например: сырьевые затраты не выделяются по отдельным изделиям"
+              ></textarea>
+              <small>Без выручки программа не сможет проверить участие потока в сравнении.</small>
+            </label>
+          }
+        </div>
+        <pf-evidence-editor
+          [evidence]="draft.financialEvidence"
+          title="Откуда взяты финансовые данные"
+          [compact]="true"
         />
-      </label>
-      <label>
-        Единица измерения
-        <input name="unit" required maxlength="30" list="unit-codes" [(ngModel)]="draft.unitCode" />
-        <datalist id="unit-codes">
-          <option value="piece">Штука</option>
-          <option value="ton">Тонна</option>
-          <option value="kg">Килограмм</option>
-          <option value="m2">м²</option>
-        </datalist>
-      </label>
-      <label>
-        Выручка, ₽
-        <input
-          name="revenue"
-          inputmode="decimal"
-          pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-          [(ngModel)]="draft.revenue"
-          (ngModelChange)="draft.revenue = $event || null"
-        />
-      </label>
-      <label>
-        Сырьевая себестоимость, ₽
-        <input
-          name="raw"
-          inputmode="decimal"
-          pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-          [(ngModel)]="draft.rawMaterialCost"
-          (ngModelChange)="draft.rawMaterialCost = $event || null"
-          placeholder="Неизвестно"
-        />
-        <small>Неизвестное значение не считается нулём.</small>
-      </label>
-      <label class="span-2">
-        Источник финансовых данных
-        <input name="financialSource" [(ngModel)]="draft.financialEvidence.source" />
-      </label>
-      @if (draft.rawMaterialCost === null || draft.revenue === null) {
-        <label class="span-2">
-          Причина отсутствия финансовых данных
-          <input name="financialMissing" [(ngModel)]="draft.financialEvidence.missingReason" />
+      </section>
+      <section class="form-section">
+        <div class="section-heading">
+          <span class="section-marker">3</span>
+          <h2>Срок изготовления и производственный план</h2>
+        </div>
+        <p>
+          Эти сведения нужны, чтобы проверить участие потока: изготовление — до 30 календарных дней,
+          продукция — в плане.
+        </p>
+        <div class="form-grid">
+          <label>
+            Срок изготовления с учётом ожиданий, календарных дней
+            <input
+              name="duration"
+              inputmode="decimal"
+              pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+              [(ngModel)]="draft.calendarDurationDays"
+              (ngModelChange)="draft.calendarDurationDays = $event || null"
+              placeholder="Например: 20"
+            />
+            <small>Это весь срок прохождения изделия, включая ожидание между операциями.</small>
+          </label>
+          <label>
+            Изделие включено в производственный план?
+            <select name="plan" [(ngModel)]="draft.inProductionPlan">
+              <option [ngValue]="null">Пока нет данных</option>
+              <option [ngValue]="true">Да, включено в план</option>
+              <option [ngValue]="false">Нет, не включено</option>
+            </select>
+          </label>
+          <pf-evidence-editor
+            [evidence]="draft.durationEvidence"
+            title="По какому документу или оценке указан срок"
+            [compact]="true"
+          />
+          <pf-evidence-editor
+            [evidence]="draft.planEvidence"
+            title="В каком плане проверено изделие"
+            [compact]="true"
+          />
+        </div>
+        <details>
+          <summary>Уточнить начало и конец срока изготовления</summary>
+          <div class="form-grid">
+            <label>
+              С какого события считаем срок
+              <input
+                name="start"
+                [(ngModel)]="draft.durationStart"
+                placeholder="Например: поступление сырья"
+              />
+            </label>
+            <label>
+              Каким событием заканчивается срок
+              <input
+                name="end"
+                [(ngModel)]="draft.durationEnd"
+                placeholder="Например: передача готового изделия"
+              />
+            </label>
+            <label>
+              Ожидания между операциями включены?
+              <select name="waiting" [(ngModel)]="draft.includesWaiting">
+                <option [ngValue]="null">Нужно уточнить</option>
+                <option [ngValue]="true">Да</option>
+                <option [ngValue]="false">Нет</option>
+              </select>
+            </label>
+          </div>
+        </details>
+      </section>
+      <details class="help-details">
+        <summary>Учесть как «Прочее», без участия в сравнении</summary>
+        <label class="check-label">
+          <input type="checkbox" name="isOther" [(ngModel)]="draft.isOther" />
+          Эта позиция учитывает прочую выручку и не участвует в выборе потока
         </label>
+      </details>
+      @if (form.invalid) {
+        <div class="callout warning" role="status">
+          Укажите название изделия и проверьте числа. Допускается до 6 знаков после запятой.
+        </div>
       }
-      <label>
-        Календарная длительность, дней
-        <input
-          name="duration"
-          inputmode="decimal"
-          pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-          [(ngModel)]="draft.calendarDurationDays"
-          (ngModelChange)="draft.calendarDurationDays = $event || null"
-        />
-      </label>
-      <label>
-        Продукция в плане мероприятий
-        <select name="plan" [(ngModel)]="draft.inProductionPlan">
-          <option [ngValue]="null">Неизвестно</option>
-          <option [ngValue]="true">В плане</option>
-          <option [ngValue]="false">Не в плане</option>
-        </select>
-      </label>
-      <label>
-        Начало потока
-        <input name="start" [(ngModel)]="draft.durationStart" />
-      </label>
-      <label>
-        Окончание потока
-        <input name="end" [(ngModel)]="draft.durationEnd" />
-      </label>
-      <label>
-        Источник длительности
-        <input name="durationSource" [(ngModel)]="draft.durationEvidence.source" />
-      </label>
-      <label>
-        Источник плана
-        <input name="planSource" [(ngModel)]="draft.planEvidence.source" />
-      </label>
-      <label>
-        Ожидания включены в срок
-        <select name="waiting" [(ngModel)]="draft.includesWaiting">
-          <option [ngValue]="null">Неизвестно</option>
-          <option [ngValue]="true">Да</option>
-          <option [ngValue]="false">Нет</option>
-        </select>
-      </label>
-    </div>
-    <label class="check-label">
-      <input type="checkbox" name="isOther" [(ngModel)]="draft.isOther" />
-      Прочая продукция вне сравнения
-    </label>
-    <div class="callout">
-      <strong>Сохраняйте источник каждого показателя</strong>
-      <p>
-        Календарная длительность включает движение продукции и ожидание, а маршрут — время отдельных
-        операций.
-      </p>
-    </div>
-    <pf-evidence-editor
-      [evidence]="draft.financialEvidence"
-      title="Финансовые данные: источник и период"
-    />
-    <pf-evidence-editor
-      [evidence]="draft.durationEvidence"
-      title="Подтверждение календарной длительности"
-    />
-    <pf-evidence-editor
-      [evidence]="draft.planEvidence"
-      title="План мероприятий: источник и период"
-    />
-    <div class="page-actions">
-      <a class="text-button" routerLink="/products">Отмена</a>
-      <button class="primary" [disabled]="!store.writable() || !loaded() || form.invalid">
-        Сохранить и пересчитать
-      </button>
-    </div>
+      <div class="page-actions">
+        <a routerLink="/products">Отмена — вернуться к таблице</a>
+        <button
+          class="primary"
+          [disabled]="!store.writable() || !loaded() || form.invalid || !draft.unitCode"
+        >
+          {{ store.saving() ? 'Сохраняем…' : 'Сохранить изделие и вернуться к таблице' }}
+        </button>
+      </div>
+    </fieldset>
   </form>
   @if (!isNew && store.writable()) {
     <details>
-      <summary>Удаление продукции</summary>
+      <summary>Удалить это изделие из анализа</summary>
       <label class="check-label">
         <input type="checkbox" [(ngModel)]="confirmDelete" />
-        Подтверждаю удаление продукции и её маршрута
+        Удалить изделие и его порядок операций. Отменить удаление будет нельзя.
       </label>
       <button
         class="button"
         [disabled]="!confirmDelete || !loaded() || !store.writable()"
         (click)="remove()"
       >
-        Удалить продукцию
+        Удалить изделие
       </button>
     </details>
   }
 } @else {
-  <div class="empty">Продукция не найдена.</div>
+  <p role="status">Открываем данные изделия…</p>
 }

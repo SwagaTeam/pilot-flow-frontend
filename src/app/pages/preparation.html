@@ -1,189 +1,247 @@
 <pf-page-heading
-  title="Подготовка анализа"
-  subtitle="Укажите периоды и источники: они будут видны в расчётах и документах."
+  title="О предприятии"
+  subtitle="Начните с общих сведений. На следующих листах вы заполните продукцию, сравните потоки и подготовите протокол выбора."
 />
-<form #form="ngForm" (ngSubmit)="next()">
-  <div class="form-grid">
-    <label>
-      Предприятие
-      <input
-        name="enterprise"
-        [(ngModel)]="draft.enterpriseName"
-        maxlength="300"
-        placeholder="Название предприятия"
-      />
-    </label>
-    <label>
-      Общая выручка, ₽
-      <input
-        name="revenue"
-        inputmode="decimal"
-        pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-        [(ngModel)]="draft.totalRevenue"
-        (ngModelChange)="draft.totalRevenue = $event || null"
-      />
-      <small>Весь объём предприятия, включая продукцию вне сравнения. В рублях.</small>
-    </label>
-    @for (period of periods; track period.key) {
-      <div class="field">
-        <span>{{ period.label }}</span>
-        <div class="date-range">
-          <input
-            type="date"
-            [name]="period.key + 'Start'"
-            [attr.aria-label]="period.label + ': начало'"
-            [ngModel]="draft[period.key]?.start"
-            (ngModelChange)="setDate(period.key, 'start', $event)"
-          />
-          <span>—</span>
-          <input
-            type="date"
-            [name]="period.key + 'End'"
-            [attr.aria-label]="period.label + ': окончание'"
-            [ngModel]="draft[period.key]?.end"
-            (ngModelChange)="setDate(period.key, 'end', $event)"
-          />
-        </div>
-        <small>{{ period.hint }}</small>
+<div class="input-guide">
+  <span>
+    <i class="cell-sample" aria-hidden="true"></i>
+    Белые поля — вводите свои данные
+  </span>
+  <span>Числа можно вводить с запятой: 1 250,50</span>
+  <span>Нет данных — оставьте поле пустым</span>
+</div>
+<form pfEditForm #form="ngForm" (ngSubmit)="next()">
+  <fieldset [disabled]="!store.writable()">
+    <section class="form-section">
+      <div class="section-heading">
+        <span class="section-marker">1</span>
+        <h2>Какое предприятие анализируем</h2>
       </div>
-    }
-    <label class="span-2">
-      Источник финансовых данных
-      <input
-        name="source"
-        [(ngModel)]="draft.revenueEvidence.source"
-        maxlength="2000"
-        placeholder="Документ, лист и дата"
-      />
-    </label>
-  </div>
-  <h2>Полнота перечня</h2>
-  <label class="check-label">
-    <input type="checkbox" name="complete" [(ngModel)]="draft.nomenclatureComplete" />
-    Перечень продукции предприятия полный
-  </label>
-  <label>
-    Объяснение остатка выручки
-    <textarea name="remainder" [(ngModel)]="draft.remainderExplanation"></textarea>
-  </label>
-  <label>
-    Выводы по семействам
-    <textarea name="familyConclusions" [(ngModel)]="draft.familyConclusions"></textarea>
-  </label>
-  <label>
-    Выводы по сравнению
-    <textarea name="rankingConclusions" [(ngModel)]="draft.rankingConclusions"></textarea>
-  </label>
-  <h2>Участники анализа</h2>
-  <div class="table-scroll">
-    <table>
-      <thead>
-        <tr>
-          <th>Роль</th>
-          <th>Участник анализа</th>
-          <th>Должность</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (person of draft.participants; track $index; let index = $index) {
-          <tr>
-            <td>
-              <select [name]="'role' + index" [(ngModel)]="person.role" aria-label="Роль участника">
-                <option value="operator">Оператор</option>
-                <option value="protocolPreparer">Составитель протокола</option>
-                <option value="decisionMaker">Принимает решение</option>
-                <option value="specialist">Специалист</option>
-              </select>
-            </td>
-            <td>
+      <div class="form-grid">
+        <label>
+          Название предприятия
+          <input
+            name="enterprise"
+            [(ngModel)]="draft.enterpriseName"
+            maxlength="300"
+            placeholder="Например: Завод «Север»"
+          />
+        </label>
+        <label>
+          Дата начала пилотного проекта
+          <input
+            type="date"
+            name="projectStartDate"
+            [(ngModel)]="draft.projectStartDate"
+            (ngModelChange)="draft.projectStartDate = $event || null"
+          />
+          <small>От этой даты зависят периоды финансовых данных и трудоёмкости.</small>
+        </label>
+      </div>
+    </section>
+    <section class="form-section">
+      <div class="section-heading">
+        <span class="section-marker">2</span>
+        <h2>Общая выручка и периоды данных</h2>
+      </div>
+      <p>
+        Все денежные суммы вводите в рублях. Выручка по продукции на следующем листе будет сверяться
+        с этой суммой.
+      </p>
+      <div class="form-grid">
+        <label>
+          Общая выручка предприятия, руб.
+          <input
+            name="revenue"
+            inputmode="decimal"
+            pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+            [(ngModel)]="draft.totalRevenue"
+            (ngModelChange)="draft.totalRevenue = $event || null"
+            placeholder="Например: 400 000 000"
+          />
+          <small>За 12 месяцев, включая продукцию, которая не участвует в сравнении.</small>
+        </label>
+        <label>
+          По каким данным ведётся учёт
+          <input
+            name="basis"
+            [(ngModel)]="draft.accountingBasis"
+            placeholder="Например: управленческий учёт предприятия"
+          />
+          <small>Используйте одно основание учёта для всех изделий.</small>
+        </label>
+      </div>
+      <div class="inline-action">
+        <button
+          type="button"
+          data-changes
+          class="button"
+          [disabled]="!draft.projectStartDate"
+          (click)="fillPeriods()"
+        >
+          Подставить 12 и 6 месяцев до начала проекта
+        </button>
+        <small>Периоды плана и прогноза укажите отдельно.</small>
+      </div>
+      <div class="form-grid">
+        @for (period of periods; track period.key) {
+          <div class="field">
+            <span>{{ period.label }}</span>
+            <div class="date-range">
               <input
-                [name]="'name' + index"
-                [(ngModel)]="person.fullName"
-                aria-label="ФИО участника"
+                type="date"
+                [name]="period.key + 'Start'"
+                [attr.aria-label]="period.label + ': начало'"
+                [ngModel]="draft[period.key]?.start"
+                (ngModelChange)="setDate(period.key, 'start', $event)"
               />
-            </td>
-            <td>
+              <span>—</span>
               <input
-                [name]="'position' + index"
-                [(ngModel)]="person.position"
-                aria-label="Должность"
+                type="date"
+                [name]="period.key + 'End'"
+                [attr.aria-label]="period.label + ': окончание'"
+                [ngModel]="draft[period.key]?.end"
+                (ngModelChange)="setDate(period.key, 'end', $event)"
               />
-            </td>
-            <td>
-              <button
-                type="button"
-                class="text-button"
-                (click)="draft.participants.splice(index, 1)"
-                aria-label="Убрать участника"
-              >
-                Убрать
-              </button>
-            </td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="4" class="muted">Участники ещё не добавлены.</td>
-          </tr>
+            </div>
+            <small>{{ period.hint }}</small>
+          </div>
         }
-      </tbody>
-    </table>
-  </div>
-  <button
-    type="button"
-    class="text-button add-link"
-    (click)="draft.participants.push({ fullName: null, position: null, role: 'specialist' })"
-  >
-    + Добавить участника
-  </button>
-  <details>
-    <summary>Дополнительные сведения</summary>
-    <div class="form-grid">
-      <label>
-        Название анализа
-        <input required name="title" [(ngModel)]="draft.title" />
+      </div>
+      <pf-evidence-editor
+        [evidence]="draft.revenueEvidence"
+        title="Откуда взяты данные об общей выручке"
+        [compact]="true"
+      />
+    </section>
+    <section class="form-section">
+      <div class="section-heading">
+        <span class="section-marker">3</span>
+        <h2>Полнота перечня продукции</h2>
+      </div>
+      <p>Эти сведения можно дополнить после заполнения листа «Продукция и выручка».</p>
+      <label class="check-label">
+        <input type="checkbox" name="complete" [(ngModel)]="draft.nomenclatureComplete" />
+        В анализ внесена вся продукция предприятия
       </label>
       <label>
-        Дата начала проекта
-        <input
-          type="date"
-          name="projectStartDate"
-          [(ngModel)]="draft.projectStartDate"
-          (ngModelChange)="draft.projectStartDate = $event || null"
-        />
+        Если часть выручки не распределена — объясните почему
+        <textarea
+          name="remainder"
+          rows="2"
+          [(ngModel)]="draft.remainderExplanation"
+          placeholder="Например: отдельно учтены услуги по ремонту"
+        ></textarea>
       </label>
-      <label>
-        Регион
-        <input name="region" [(ngModel)]="draft.region" />
+      <pf-evidence-editor
+        [evidence]="draft.completenessEvidence"
+        title="По какому документу проверен перечень"
+      />
+    </section>
+    <details class="help-details">
+      <summary>Участники работы и дополнительные сведения</summary>
+      <div class="form-grid">
+        <label>
+          Название этой работы
+          <input required name="title" [(ngModel)]="draft.title" />
+        </label>
+        <label>
+          Регион
+          <input name="region" [(ngModel)]="draft.region" />
+        </label>
+        <label>
+          Вид деятельности
+          <input name="activity" [(ngModel)]="draft.activity" />
+        </label>
+        <label>
+          ИНН предприятия
+          <input
+            name="inn"
+            [(ngModel)]="draft.enterpriseInn"
+            (ngModelChange)="draft.enterpriseInn = $event || null"
+            pattern="([0-9]{10}|[0-9]{12})"
+          />
+        </label>
+      </div>
+      <h2>Кто участвует в выборе потока</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Роль</th>
+              <th>ФИО</th>
+              <th>Должность</th>
+              <th>Действие</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (person of draft.participants; track $index; let index = $index) {
+              <tr>
+                <td>
+                  <select
+                    [name]="'role' + index"
+                    [(ngModel)]="person.role"
+                    aria-label="Роль участника"
+                  >
+                    <option value="operator">Вводит данные</option>
+                    <option value="protocolPreparer">Составляет протокол</option>
+                    <option value="decisionMaker">Принимает решение</option>
+                    <option value="specialist">Специалист</option>
+                  </select>
+                </td>
+                <td>
+                  <input
+                    [name]="'name' + index"
+                    [(ngModel)]="person.fullName"
+                    aria-label="ФИО участника"
+                  />
+                </td>
+                <td>
+                  <input
+                    [name]="'position' + index"
+                    [(ngModel)]="person.position"
+                    aria-label="Должность участника"
+                  />
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    data-changes
+                    class="text-button"
+                    (click)="draft.participants.splice(index, 1)"
+                  >
+                    Убрать участника
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4">Участники пока не указаны.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <button
+        type="button"
+        data-changes
+        class="button"
+        (click)="draft.participants.push({ fullName: null, position: null, role: 'specialist' })"
+      >
+        Добавить участника
+      </button>
+      <label class="section">
+        Выводы по группам продукции
+        <textarea name="familyConclusions" [(ngModel)]="draft.familyConclusions"></textarea>
       </label>
-      <label>
-        Вид деятельности
-        <input name="activity" [(ngModel)]="draft.activity" />
+      <label class="section">
+        Выводы по сравнению потоков
+        <textarea name="rankingConclusions" [(ngModel)]="draft.rankingConclusions"></textarea>
       </label>
-      <label>
-        ИНН
-        <input
-          name="inn"
-          [(ngModel)]="draft.enterpriseInn"
-          (ngModelChange)="draft.enterpriseInn = $event || null"
-          pattern="([0-9]{10}|[0-9]{12})"
-        />
-      </label>
-      <label>
-        Основание учёта
-        <input name="basis" [(ngModel)]="draft.accountingBasis" />
-      </label>
+    </details>
+    <div class="page-actions">
+      <span class="muted">Можно сохранить уже известные данные и дополнить их позже.</span>
+      <button class="primary" [disabled]="form.invalid || !store.writable()">
+        {{ store.saving() ? 'Сохраняем…' : 'Сохранить и перейти к продукции →' }}
+      </button>
     </div>
-  </details>
-  <pf-evidence-editor [evidence]="draft.revenueEvidence" title="Подтверждение общей выручки" />
-  <pf-evidence-editor
-    [evidence]="draft.completenessEvidence"
-    title="Подтверждение полноты перечня"
-  />
-  <div class="page-actions">
-    <span class="muted">Данные сохранятся при переходе</span>
-    <button class="primary" [disabled]="form.invalid || !store.writable()">
-      Перейти к продукции
-    </button>
-  </div>
+  </fieldset>
 </form>

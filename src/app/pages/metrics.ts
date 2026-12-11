@@ -1,14 +1,35 @@
+import { DecimalInput } from '../shared/decimal-input';
+import { EditForm } from '../shared/edit-form';
 import { EvidenceEditor } from '../shared/evidence-editor';
+import { UnitSelect } from '../shared/unit-select';
+import { DecimalPipe } from '../shared/format';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AnalysisStore } from '../core/store';
-import { MetricsInput } from '../core/models';
+import { Evidence, MetricsInput } from '../core/models';
 import { PageHeading } from '../shared/ui';
+
+type EditableCriterion = 'salesGrowth' | 'load' | 'productionType' | 'labor';
+const evidenceKeys = {
+  salesGrowth: 'salesGrowthEvidence',
+  load: 'loadEvidence',
+  productionType: 'productionTypeEvidence',
+  labor: 'laborEvidence',
+} as const;
 
 @Component({
   selector: 'pf-metrics',
-  imports: [EvidenceEditor, FormsModule, RouterLink, PageHeading],
+  imports: [
+    DecimalInput,
+    EditForm,
+    EvidenceEditor,
+    UnitSelect,
+    DecimalPipe,
+    FormsModule,
+    RouterLink,
+    PageHeading,
+  ],
   templateUrl: './metrics.html',
 })
 export class MetricsPage {
@@ -17,10 +38,45 @@ export class MetricsPage {
   readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
   readonly draft = signal<MetricsInput | null>(null);
   readonly loading = signal(true);
+  readonly omitted = signal<Record<EditableCriterion, boolean>>({
+    salesGrowth: false,
+    load: false,
+    productionType: false,
+    labor: false,
+  });
+  readonly loadMode = signal<'manual' | 'calculated'>('manual');
   private etag: string | null = null;
 
   constructor() {
     void this.load();
+  }
+
+  result() {
+    return this.store.evaluation()?.families.find((family) => family.familyId === this.id);
+  }
+  evidence(criterion: EditableCriterion): Evidence {
+    return this.draft()![evidenceKeys[criterion]];
+  }
+
+  setOmitted(criterion: EditableCriterion, omitted: boolean): void {
+    this.omitted.update((current) => ({ ...current, [criterion]: omitted }));
+    const draft = this.draft()!;
+    if (!omitted) {
+      this.evidence(criterion).missingReason = null;
+      return;
+    }
+    if (criterion === 'salesGrowth') draft.salesGrowthPercent = null;
+    if (criterion === 'productionType') draft.productionType = null;
+    if (criterion === 'load') {
+      draft.loadPercent = null;
+      draft.loadActual = null;
+      draft.loadCapacity = null;
+    }
+    if (criterion === 'labor') {
+      draft.laborHoursPerUnit = null;
+      draft.directLaborHours = null;
+      draft.outputQuantity = null;
+    }
   }
 
   async load(): Promise<void> {
@@ -28,7 +84,27 @@ export class MetricsPage {
       const response = await this.store.api.get<MetricsInput>(
         `${this.store.versionPath}/families/${this.id}/metrics`,
       );
-      this.draft.set(response.data);
+      const metrics = response.data;
+      this.draft.set(metrics);
+      const isMissing = {
+        salesGrowth: metrics.salesGrowthPercent === null,
+        productionType: metrics.productionType === null,
+        load: metrics.loadPercent === null && metrics.loadActual === null,
+        labor: metrics.laborHoursPerUnit === null && metrics.directLaborHours === null,
+      };
+      for (const criterion of Object.keys(evidenceKeys) as EditableCriterion[]) {
+        this.omitted.update((current) => ({
+          ...current,
+          [criterion]: isMissing[criterion] && !!this.evidence(criterion).missingReason?.trim(),
+        }));
+      }
+      metrics.salesGrowthEvidence.period ??= structuredClone(
+        this.store.version()?.data.forecastPeriod ?? null,
+      );
+      metrics.laborEvidence.period ??= structuredClone(
+        this.store.version()?.data.laborPeriod ?? null,
+      );
+      this.loadMode.set(metrics.loadActual !== null ? 'calculated' : 'manual');
       this.etag = response.etag;
     } catch (error) {
       this.store.report(error);
@@ -39,6 +115,11 @@ export class MetricsPage {
 
   async save(): Promise<void> {
     const draft = structuredClone(this.draft()!);
+    if (this.loadMode() === 'manual') {
+      draft.loadActual = null;
+      draft.loadCapacity = null;
+      draft.loadUnit = null;
+    } else draft.loadPercent = null;
     if (draft.laborMode === 'manual') {
       draft.directLaborHours = null;
       draft.outputQuantity = null;

@@ -1,194 +1,333 @@
-<a class="back-link" routerLink="/comparison">← Сравнение потоков</a>
+<a class="back-link" routerLink="/comparison">← К общей таблице потоков</a>
 <pf-page-heading
-  [title]="'Показатели потока «' + store.familyName(id) + '»'"
-  subtitle="Неизвестное значение хранится отдельно от нулевого. Для каждого показателя укажите источник."
+  [title]="'Показатели потока: ' + store.familyName(id)"
+  subtitle="Заполните четыре блока ниже. После сохранения программа пересчитает баллы и вернёт вас к общей таблице."
 />
+<div class="method-summary">
+  <div>
+    <small>Доля в выручке — уже рассчитана по продукции</small>
+    <strong>{{ result()?.revenueSharePercent | decimal }} %</strong>
+    <a routerLink="/products">Изменить выручку продукции →</a>
+  </div>
+  <div>
+    <small>Маржинальность — уже рассчитана по выручке и сырью</small>
+    <strong>{{ result()?.marginPercent | decimal }} %</strong>
+    <a routerLink="/products">Изменить затраты на сырьё →</a>
+  </div>
+</div>
+<div class="input-guide">
+  <span>Проценты вводите числом: 20 означает 20 %</span>
+  <span>Дробные числа — через запятую или точку</span>
+</div>
 @if (draft(); as draft) {
-  <form #form="ngForm" (ngSubmit)="save()">
-    <div class="form-grid">
-      <label>
-        Потенциал роста продаж, %
-        <input
-          name="growth"
-          inputmode="decimal"
-          pattern="-?(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-          [(ngModel)]="draft.salesGrowthPercent"
-          (ngModelChange)="draft.salesGrowthPercent = $event || null"
-          placeholder="Неизвестно"
-        />
-      </label>
-      <label>
-        Источник прогноза
-        <input name="growthSource" [(ngModel)]="draft.salesGrowthEvidence.source" />
-      </label>
-      <label>
-        Загрузка, %
-        <input
-          name="load"
-          inputmode="decimal"
-          pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-          [(ngModel)]="draft.loadPercent"
-          (ngModelChange)="
-            draft.loadPercent = $event || null; draft.loadActual = null; draft.loadCapacity = null
-          "
-          placeholder="Неизвестно"
-        />
-        <small>При ручном вводе процента прежние исходные значения загрузки очищаются.</small>
-      </label>
-      <label>
-        Источник загрузки
-        <input name="loadSource" [(ngModel)]="draft.loadEvidence.source" />
-      </label>
-      <label>
-        Тип производства
-        <select name="production" [(ngModel)]="draft.productionType">
-          <option [ngValue]="null">Неизвестно</option>
-          <option value="largeSeries">Крупносерийное</option>
-          <option value="mediumSeries">Среднесерийное</option>
-          <option value="smallSeries">Мелкосерийное</option>
-          <option value="project">Проектное</option>
-        </select>
-      </label>
-      <label>
-        Источник типа производства
-        <input name="productionSource" [(ngModel)]="draft.productionTypeEvidence.source" />
-      </label>
-    </div>
-    <details>
-      <summary>Исходные значения загрузки</summary>
-      <div class="form-grid">
-        <label>
-          Фактическая загрузка
-          <input
-            name="actual"
-            inputmode="decimal"
-            [(ngModel)]="draft.loadActual"
-            (ngModelChange)="draft.loadActual = $event || null; draft.loadPercent = null"
-          />
-        </label>
-        <label>
-          Доступная мощность
-          <input
-            name="capacity"
-            inputmode="decimal"
-            [(ngModel)]="draft.loadCapacity"
-            (ngModelChange)="draft.loadCapacity = $event || null; draft.loadPercent = null"
-          />
-        </label>
-        <label>
-          Единица загрузки
-          <input name="loadUnit" [(ngModel)]="draft.loadUnit" />
-        </label>
+  <form pfEditForm #form="ngForm" (ngSubmit)="save()">
+    <fieldset [disabled]="!store.writable()">
+      <div class="metric-cards">
+        <section class="metric-card">
+          <h2>1. На сколько могут вырасти продажи</h2>
+          <p>
+            Рост к текущим продажам на период программы. Например: со 100 до 120 единиц — это 20 %.
+          </p>
+          <label class="check-label">
+            <input
+              type="checkbox"
+              name="omitGrowth"
+              [ngModel]="omitted().salesGrowth"
+              (ngModelChange)="setOmitted('salesGrowth', $event)"
+            />
+            Нет данных для прогноза по этому потоку
+          </label>
+          @if (omitted().salesGrowth) {
+            <label>
+              Почему прогноз невозможно составить
+              <textarea
+                name="growthMissing"
+                rows="3"
+                required
+                maxlength="2000"
+                [(ngModel)]="draft.salesGrowthEvidence.missingReason"
+                placeholder="Опишите, каких учётных данных нет на предприятии"
+              ></textarea>
+            </label>
+          } @else {
+            <label>
+              Прогноз роста продаж, %
+              <input
+                name="growth"
+                inputmode="decimal"
+                pattern="-?(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                [(ngModel)]="draft.salesGrowthPercent"
+                (ngModelChange)="draft.salesGrowthPercent = $event || null"
+                placeholder="Например: 20"
+              />
+            </label>
+            <pf-evidence-editor
+              [evidence]="draft.salesGrowthEvidence"
+              title="По какому прогнозу или оценке"
+              [compact]="true"
+            />
+          }
+        </section>
+        <section class="metric-card">
+          <h2>2. Насколько загружено производство</h2>
+          <p>
+            Какая часть доступной мощности используется сейчас. Например: 60 часов из 100 — загрузка
+            60 %.
+          </p>
+          <label class="check-label">
+            <input
+              type="checkbox"
+              name="omitLoad"
+              [ngModel]="omitted().load"
+              (ngModelChange)="setOmitted('load', $event)"
+            />
+            Нет данных о загрузке этого потока
+          </label>
+          @if (omitted().load) {
+            <label>
+              Почему загрузка неизвестна
+              <textarea
+                name="loadMissing"
+                rows="3"
+                required
+                maxlength="2000"
+                [(ngModel)]="draft.loadEvidence.missingReason"
+              ></textarea>
+            </label>
+          } @else {
+            <div class="form-grid">
+              <label>
+                Как вводим загрузку
+                <select
+                  name="loadMode"
+                  [ngModel]="loadMode()"
+                  (ngModelChange)="loadMode.set($event)"
+                >
+                  <option value="manual">Процент уже известен</option>
+                  <option value="calculated">Посчитать из факта и мощности</option>
+                </select>
+              </label>
+              @if (loadMode() === 'manual') {
+                <label>
+                  Текущая загрузка, %
+                  <input
+                    name="load"
+                    inputmode="decimal"
+                    pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                    [(ngModel)]="draft.loadPercent"
+                    (ngModelChange)="draft.loadPercent = $event || null"
+                    placeholder="Например: 60"
+                  />
+                </label>
+              } @else {
+                <label>
+                  Фактические часы работы или выпуск
+                  <input
+                    name="actual"
+                    inputmode="decimal"
+                    pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                    [(ngModel)]="draft.loadActual"
+                    (ngModelChange)="draft.loadActual = $event || null"
+                  />
+                </label>
+                <label>
+                  Максимально возможные часы или выпуск
+                  <input
+                    name="capacity"
+                    inputmode="decimal"
+                    pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                    [(ngModel)]="draft.loadCapacity"
+                    (ngModelChange)="draft.loadCapacity = $event || null"
+                  />
+                </label>
+                <label>
+                  В каких единицах эти два числа
+                  <input
+                    name="loadUnit"
+                    [(ngModel)]="draft.loadUnit"
+                    placeholder="Например: часы"
+                  />
+                </label>
+              }
+            </div>
+            <pf-evidence-editor
+              [evidence]="draft.loadEvidence"
+              title="Откуда взяты данные о загрузке"
+              [compact]="true"
+            />
+          }
+        </section>
+        <section class="metric-card">
+          <h2>3. Как организовано производство</h2>
+          <p>Выберите тип производства по оценке специалиста предприятия.</p>
+          <label class="check-label">
+            <input
+              type="checkbox"
+              name="omitType"
+              [ngModel]="omitted().productionType"
+              (ngModelChange)="setOmitted('productionType', $event)"
+            />
+            Тип производства пока невозможно определить
+          </label>
+          @if (omitted().productionType) {
+            <label>
+              Почему тип нельзя определить
+              <textarea
+                name="typeMissing"
+                rows="3"
+                required
+                maxlength="2000"
+                [(ngModel)]="draft.productionTypeEvidence.missingReason"
+              ></textarea>
+            </label>
+          } @else {
+            <label>
+              Тип производства
+              <select name="production" [(ngModel)]="draft.productionType">
+                <option [ngValue]="null">Выберите тип</option>
+                <option value="largeSeries">Крупносерийное — большие повторяющиеся партии</option>
+                <option value="mediumSeries">Среднесерийное — повторяющиеся партии</option>
+                <option value="smallSeries">Мелкосерийное — небольшие партии</option>
+                <option value="project">Проектное — отдельные заказы</option>
+              </select>
+            </label>
+            <pf-evidence-editor
+              [evidence]="draft.productionTypeEvidence"
+              title="Документ или специалист, определивший тип"
+              [compact]="true"
+            />
+          }
+        </section>
+        <section class="metric-card">
+          <h2>4. Сколько труда требуется на изделие</h2>
+          <p>
+            Часы прямой работы сотрудников на единицу продукции, в среднем за последние 6 месяцев.
+          </p>
+          <label class="check-label">
+            <input
+              type="checkbox"
+              name="omitLabor"
+              [ngModel]="omitted().labor"
+              (ngModelChange)="setOmitted('labor', $event)"
+            />
+            Трудозатраты по этому потоку не учитываются
+          </label>
+          @if (omitted().labor) {
+            <label>
+              Почему трудоёмкость неизвестна
+              <textarea
+                name="laborMissing"
+                rows="3"
+                required
+                maxlength="2000"
+                [(ngModel)]="draft.laborEvidence.missingReason"
+              ></textarea>
+            </label>
+          } @else {
+            <div class="form-grid">
+              <label>
+                Как вводим трудоёмкость
+                <select name="laborMode" [(ngModel)]="draft.laborMode">
+                  <option value="manual">Часы на единицу уже известны</option>
+                  <option value="calculated">Посчитать из часов и выпуска</option>
+                </select>
+              </label>
+              <pf-unit-select label="В чём измеряется выпуск" [(value)]="draft.laborUnitCode" />
+              @if (draft.laborMode === 'manual') {
+                <label>
+                  Часов прямого труда
+                  <input
+                    name="labor"
+                    inputmode="decimal"
+                    pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                    [(ngModel)]="draft.laborHoursPerUnit"
+                    (ngModelChange)="draft.laborHoursPerUnit = $event || null"
+                    placeholder="Например: 4,2"
+                  />
+                </label>
+                <label>
+                  На какое количество продукции
+                  <input
+                    name="base"
+                    inputmode="decimal"
+                    pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                    [(ngModel)]="draft.laborBaseQuantity"
+                    (ngModelChange)="draft.laborBaseQuantity = $event || null"
+                  />
+                  <small>
+                    Для сравнения потоков приведите данные к 1 единице в одинаковых единицах
+                    измерения.
+                  </small>
+                </label>
+              } @else {
+                <label>
+                  Всего часов прямой работы за период
+                  <input
+                    name="hours"
+                    inputmode="decimal"
+                    pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                    [(ngModel)]="draft.directLaborHours"
+                    (ngModelChange)="draft.directLaborHours = $event || null"
+                  />
+                </label>
+                <label>
+                  Всего выпущено продукции за тот же период
+                  <input
+                    name="output"
+                    inputmode="decimal"
+                    pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                    [(ngModel)]="draft.outputQuantity"
+                    (ngModelChange)="draft.outputQuantity = $event || null"
+                  />
+                </label>
+              }
+            </div>
+            <pf-evidence-editor
+              [evidence]="draft.laborEvidence"
+              title="Откуда взяты часы и выпуск"
+              [compact]="true"
+            />
+            <details>
+              <summary>Как обеспечена сопоставимость с другими потоками</summary>
+              <label>
+                Пояснение
+                <textarea
+                  name="comparison"
+                  rows="2"
+                  [(ngModel)]="draft.comparabilityExplanation"
+                ></textarea>
+              </label>
+            </details>
+          }
+        </section>
       </div>
-    </details>
-    <h2>Трудоёмкость потока</h2>
-    <div class="form-grid">
-      <label>
-        Способ ввода
-        <select name="laborMode" [(ngModel)]="draft.laborMode">
-          <option value="manual">Готовое значение на единицу</option>
-          <option value="calculated">По прямым трудозатратам и выпуску</option>
-        </select>
-      </label>
-      <label>
-        Единица продукции
-        <input name="laborUnit" [(ngModel)]="draft.laborUnitCode" placeholder="piece" />
-      </label>
-      @if (draft.laborMode === 'manual') {
-        <label>
-          Человеко-часы
-          <input
-            name="labor"
-            inputmode="decimal"
-            pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-            [(ngModel)]="draft.laborHoursPerUnit"
-            (ngModelChange)="draft.laborHoursPerUnit = $event || null"
-            placeholder="Неизвестно"
-          />
-        </label>
-        <label>
-          На количество единиц
-          <input
-            name="base"
-            inputmode="decimal"
-            pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-            [(ngModel)]="draft.laborBaseQuantity"
-            (ngModelChange)="draft.laborBaseQuantity = $event || null"
-          />
-        </label>
-      } @else {
-        <label>
-          Прямые трудозатраты, человеко-часы
-          <input
-            name="hours"
-            inputmode="decimal"
-            pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-            [(ngModel)]="draft.directLaborHours"
-            (ngModelChange)="draft.directLaborHours = $event || null"
-          />
-        </label>
-        <label>
-          Объём выпуска
-          <input
-            name="output"
-            inputmode="decimal"
-            pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-            [(ngModel)]="draft.outputQuantity"
-            (ngModelChange)="draft.outputQuantity = $event || null"
-          />
-        </label>
+      <div class="callout">
+        <strong>Если на предприятии нет нужного учёта</strong>
+        <p>
+          Отметьте отсутствие данных и напишите причину. Такой показатель останется без балла; итог
+          будет суммой доступных оценок. Если число известно и равно нулю, введите 0.
+        </p>
+      </div>
+      @if (form.invalid) {
+        <p class="callout warning" role="status">
+          Проверьте числа и заполните причины отмеченных пропусков. В числах допускается до 6 знаков
+          после запятой.
+        </p>
       }
-      <label class="span-2">
-        Источник трудозатрат
-        <input name="laborSource" [(ngModel)]="draft.laborEvidence.source" />
-      </label>
-      <label class="span-2">
-        Причина пропуска
-        <input
-          name="missing"
-          [(ngModel)]="draft.laborEvidence.missingReason"
-          placeholder="Если данные отсутствуют, укажите причину"
-        />
-      </label>
-      <label class="span-2">
-        Подтверждение сопоставимости
-        <textarea
-          name="comparison"
-          rows="2"
-          [(ngModel)]="draft.comparabilityExplanation"
-        ></textarea>
-      </label>
-    </div>
-    <div class="callout warning">
-      <strong>При отсутствии данных балл не назначается</strong>
-      <p>
-        Сохраняется причина пропуска. Рейтинг станет окончательным после заполнения необходимых
-        показателей.
-      </p>
-    </div>
-    <pf-evidence-editor
-      [evidence]="draft.salesGrowthEvidence"
-      title="Подтверждение прогноза продаж"
-    />
-    <pf-evidence-editor [evidence]="draft.loadEvidence" title="Подтверждение загрузки" />
-    <pf-evidence-editor
-      [evidence]="draft.productionTypeEvidence"
-      title="Подтверждение типа производства"
-    />
-    <pf-evidence-editor [evidence]="draft.laborEvidence" title="Трудозатраты: источник и период" />
-    <div class="page-actions">
-      <a class="text-button" routerLink="/comparison">Отмена</a>
-      <button class="primary" [disabled]="!store.writable() || form.invalid">
-        Сохранить и пересчитать
-      </button>
-    </div>
+      <div class="page-actions">
+        <a class="text-button" routerLink="/comparison">Отмена — вернуться к таблице</a>
+        <button class="primary" [disabled]="!store.writable() || form.invalid">
+          {{ store.saving() ? 'Сохраняем…' : 'Сохранить показатели и пересчитать баллы' }}
+        </button>
+      </div>
+    </fieldset>
   </form>
 } @else {
-  <p>
+  <p role="status">
     {{
       loading()
-        ? 'Загружаем показатели…'
-        : 'Показатели недоступны. Проверьте подключение и повторите загрузку.'
+        ? 'Открываем показатели потока…'
+        : 'Не удалось открыть показатели. Загрузите анализ заново.'
     }}
   </p>
 }

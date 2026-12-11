@@ -1,3 +1,4 @@
+import { EditForm } from '../shared/edit-form';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -7,7 +8,7 @@ import { PageHeading } from '../shared/ui';
 
 @Component({
   selector: 'pf-protocol',
-  imports: [FormsModule, RouterLink, PageHeading],
+  imports: [EditForm, FormsModule, RouterLink, PageHeading],
   templateUrl: './protocol.html',
 })
 export class ProtocolPage {

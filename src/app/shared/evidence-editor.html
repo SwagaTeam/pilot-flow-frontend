@@ -1,24 +1,57 @@
-<details class="evidence-editor">
-  <summary>{{ title() }}</summary>
-  <div class="form-grid">
-    <label>
-      Источник
+@if (compact()) {
+  <label>
+    {{ title() }}
+    <input
+      maxlength="2000"
+      [(ngModel)]="evidence().source"
+      [ngModelOptions]="{ standalone: true }"
+      placeholder="Название отчёта, документа или эксперт оценки"
+    />
+  </label>
+  @if (evidence().period; as period) {
+    <p class="muted">
+      За период {{ period.start | date: 'dd.MM.yyyy' }} — {{ period.end | date: 'dd.MM.yyyy' }}
+    </p>
+  } @else {
+    <label class="section">
+      Дата оценки или проверки
       <input
-        maxlength="2000"
-        [(ngModel)]="evidence().source"
+        type="date"
+        [(ngModel)]="evidence().assessedOn"
+        (ngModelChange)="evidence().assessedOn = $event || null"
         [ngModelOptions]="{ standalone: true }"
       />
     </label>
+  }
+}
+<details class="evidence-editor">
+  <summary>{{ compact() ? 'Уточнить период и пояснение к источнику' : title() }}</summary>
+  <p class="muted">
+    Для известного показателя укажите документ или эксперта и период данных либо дату оценки.
+  </p>
+  <div class="form-grid">
+    @if (!compact()) {
+      <label>
+        Документ или эксперт
+        <input
+          maxlength="2000"
+          [(ngModel)]="evidence().source"
+          [ngModelOptions]="{ standalone: true }"
+          placeholder="Например: отчёт по продажам, лист «Итоги»"
+        />
+      </label>
+    }
     <label>
-      Основание
+      Пояснение к источнику
       <input
         maxlength="2000"
         [(ngModel)]="evidence().basis"
         [ngModelOptions]="{ standalone: true }"
+        placeholder="Номер документа, лист или способ оценки"
       />
     </label>
     <label>
-      Начало периода
+      Данные за период: с
       <input
         type="date"
         [ngModel]="evidence().period?.start"
@@ -27,7 +60,7 @@
       />
     </label>
     <label>
-      Окончание периода
+      Данные за период: по
       <input
         type="date"
         [ngModel]="evidence().period?.end"
@@ -35,22 +68,27 @@
         [ngModelOptions]="{ standalone: true }"
       />
     </label>
-    <label>
-      Дата проверки
-      <input
-        type="date"
-        [(ngModel)]="evidence().assessedOn"
-        (ngModelChange)="evidence().assessedOn = $event || null"
-        [ngModelOptions]="{ standalone: true }"
-      />
-    </label>
-    <label>
-      Причина отсутствия данных
-      <input
-        maxlength="2000"
-        [(ngModel)]="evidence().missingReason"
-        [ngModelOptions]="{ standalone: true }"
-      />
-    </label>
+    @if (!compact() || evidence().period) {
+      <label>
+        Дата оценки или проверки
+        <input
+          type="date"
+          [(ngModel)]="evidence().assessedOn"
+          (ngModelChange)="evidence().assessedOn = $event || null"
+          [ngModelOptions]="{ standalone: true }"
+        />
+      </label>
+    }
+    @if (!compact()) {
+      <label>
+        Если данных нет — почему
+        <input
+          maxlength="2000"
+          [(ngModel)]="evidence().missingReason"
+          [ngModelOptions]="{ standalone: true }"
+          placeholder="Например: предприятие не ведёт учёт по изделиям"
+        />
+      </label>
+    }
   </div>
 </details>

@@ -1,16 +1,17 @@
+import { EditForm } from '../shared/edit-form';
 import { EvidenceEditor } from '../shared/evidence-editor';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, Router } from '@angular/router';
 import { AnalysisStore } from '../core/store';
 import { emptyEvidence } from '../core/model-defaults';
-import { SelectionInput } from '../core/models';
+import { FamilyEvaluation, SelectionInput } from '../core/models';
 import { PageHeading, Issues } from '../shared/ui';
 import { DecimalPipe } from '../shared/format';
 
 @Component({
   selector: 'pf-selection',
-  imports: [EvidenceEditor, FormsModule, RouterLink, PageHeading, Issues, DecimalPipe],
+  imports: [EditForm, EvidenceEditor, FormsModule, RouterLink, PageHeading, Issues, DecimalPipe],
   templateUrl: './selection.html',
 })
 export class SelectionPage {
@@ -27,6 +28,18 @@ export class SelectionPage {
     },
   );
   private readonly etag = this.store.etag();
+  availability(family: FamilyEvaluation): string {
+    if (family.admission === 'excluded') return 'Не выполнены условия участия';
+    if (family.admission === 'unknown') return 'Уточните выручку, срок изготовления и план';
+    if (!this.store.evaluation()?.canRecommend)
+      return 'Сначала заполните показатели и проверьте группы';
+    if (family.canSelectRanked)
+      return family.rank === 1
+        ? 'Первое место — приоритетный выбор'
+        : 'Можно выбрать с обоснованием';
+    if (family.rank === 2) return 'У второго места должно быть не менее 7 баллов';
+    return 'По рейтингу можно выбрать первое или второе место';
+  }
   validChoice(): boolean {
     if (this.draft.mode === 'ranked')
       return !!this.store
