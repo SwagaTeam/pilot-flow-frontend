@@ -2,8 +2,6 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { ApiError, PilotApi } from './api';
 import { AnalysisData, AnalysisReader } from './analysis-reader';
 import {
-  Analysis,
-  AnalysisPage,
   Version,
   Product,
   Operation,
@@ -16,9 +14,6 @@ import {
   Identity,
   DirectSelectionOptions,
 } from './models';
-
-const demoAnalysisId = '00000000-0000-4000-8000-000000000001';
-const demoVersionId = '00000000-0000-4000-8000-000000000011';
 
 @Injectable({ providedIn: 'root' })
 export class AnalysisStore {
@@ -42,14 +37,14 @@ export class AnalysisStore {
   readonly etag = signal<string | null>(null);
   readonly writable = computed(
     () =>
-      this.api.mode() === 'live' &&
+      this.api.session.authenticated() &&
       this.version()?.state === 'draft' &&
       !!this.etag() &&
       !this.saving() &&
       !this.busy(),
   );
-  private analysisId = demoAnalysisId;
-  private versionId = demoVersionId;
+  private analysisId = '';
+  private versionId = '';
   private loadRequestId = 0;
 
   get versionPath(): string {
@@ -77,18 +72,20 @@ export class AnalysisStore {
   }
 
   async open(analysisId = this.analysisId, versionId = this.versionId): Promise<void> {
+    if (!analysisId || !versionId) return;
     const requestId = ++this.loadRequestId;
     this.analysisId = analysisId;
     this.versionId = versionId;
     this.busy.set(true);
     this.error.set(null);
     this.etag.set(null);
-    this.version.set(null);
+    if (this.version()?.id !== versionId) this.version.set(null);
     try {
       const analysis = await this.reader.load(this.versionPath);
       // A slow previous request must not replace the analysis opened more recently.
       if (requestId === this.loadRequestId) {
         this.applyAnalysis(analysis);
+        sessionStorage.setItem('pilot-flow.analysis', JSON.stringify({ analysisId, versionId }));
       }
     } catch (error) {
       if (requestId === this.loadRequestId) {
@@ -101,14 +98,18 @@ export class AnalysisStore {
     }
   }
 
-  async demo(): Promise<void> {
-    this.api.useDemo();
-    await this.open(demoAnalysisId, demoVersionId);
+  async restore(): Promise<void> {
+    if (!this.api.session.authenticated()) return;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('pilot-flow.analysis') ?? 'null');
+      if (saved?.analysisId && saved?.versionId) await this.open(saved.analysisId, saved.versionId);
+    } catch {
+      sessionStorage.removeItem('pilot-flow.analysis');
+    }
   }
-  async connect(token: string): Promise<Analysis[]> {
+  clear(): void {
     ++this.loadRequestId;
     this.busy.set(false);
-    // Do not label the previously loaded demo/owner's data as this new API session.
     this.version.set(null);
     this.etag.set(null);
     this.identity.set(null);
@@ -121,14 +122,16 @@ export class AnalysisStore {
     this.matrix.set(null);
     this.validation.set(null);
     this.directOptions.set(null);
-    this.api.connect(token);
-    return (await this.api.get<AnalysisPage>('/analyses?limit=1000')).data.items;
+    this.error.set(null);
+    this.notice.set('');
+    this.analysisId = '';
+    this.versionId = '';
   }
   async save<T>(
     suffix: string,
     data: unknown,
     etag: string | null,
-    method: 'POST' | 'PUT' = 'PUT',
+    method: 'POST' | 'PUT' | 'DELETE' = 'PUT',
   ): Promise<T | undefined> {
     if (this.saving()) return undefined;
     this.saving.set(true);

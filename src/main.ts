@@ -2,13 +2,25 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter, RouteReuseStrategy, withInMemoryScrolling } from '@angular/router';
 import { EntityRouteReuseStrategy } from './app/core/entity-route-reuse';
+import { APP_CONFIG, defaultConfig } from './app/core/config';
 import { App } from './app/app';
 import { routes } from './app/app.routes';
 
-bootstrapApplication(App, {
-  providers: [
-    provideHttpClient(),
-    provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'top' })),
-    { provide: RouteReuseStrategy, useClass: EntityRouteReuseStrategy },
-  ],
-}).catch((error: unknown) => console.error(error));
+async function start(): Promise<void> {
+  const response = await fetch('/config.json');
+  if (!response.ok) throw new Error('Не удалось загрузить конфигурацию приложения.');
+  const config = { ...defaultConfig, ...(await response.json()) };
+  await bootstrapApplication(App, {
+    providers: [
+      provideHttpClient(),
+      { provide: APP_CONFIG, useValue: config },
+      provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'top' })),
+      { provide: RouteReuseStrategy, useClass: EntityRouteReuseStrategy },
+    ],
+  });
+}
+void start().catch((error: unknown) => {
+  console.error(error);
+  document.querySelector('pf-root')!.textContent =
+    'Не удалось запустить приложение. Проверьте подключение и обновите страницу.';
+});

@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'preparation' },
+  { path: '', pathMatch: 'full', redirectTo: 'connection' },
   {
     path: 'preparation',
     loadComponent: () => import('./pages/preparation').then((m) => m.PreparationPage),

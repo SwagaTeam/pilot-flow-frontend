@@ -5,12 +5,9 @@ import {
   Evaluation,
   Family,
   FamilyMatrix,
-  FamilyPage,
   Identity,
   Operation,
-  OperationPage,
   Product,
-  ProductPage,
   ProtocolInput,
   SelectionInput,
   Validation,
@@ -52,9 +49,9 @@ export class AnalysisReader {
       directOptions,
     ] = await Promise.all([
       this.api.get<Version>(versionPath),
-      this.api.get<ProductPage>(`${versionPath}/products?limit=1000`),
-      this.api.get<OperationPage>(`${versionPath}/operations?limit=1000`),
-      this.api.get<FamilyPage>(`${versionPath}/families?limit=1000`),
+      this.api.all<Product>(`${versionPath}/products`),
+      this.api.all<Operation>(`${versionPath}/operations`),
+      this.api.all<Family>(`${versionPath}/families`),
       this.api.get<Evaluation>(`${versionPath}/evaluation`),
       this.api.get<FamilyMatrix>(`${versionPath}/family-matrix`),
       this.readOptional<SelectionInput>(`${versionPath}/selection`),
@@ -76,14 +73,13 @@ export class AnalysisReader {
       validation,
       directOptions,
     ]);
-    this.ensureCompleteCatalogs([products.data, operations.data, families.data]);
 
     return {
       version: version.data,
       etag: version.etag,
-      products: products.data.items,
-      operations: operations.data.items,
-      families: families.data.items,
+      products: products.data,
+      operations: operations.data,
+      families: families.data,
       evaluation: evaluation.data,
       matrix: matrix.data,
       selection: selection.data,
@@ -109,14 +105,6 @@ export class AnalysisReader {
     const revisions = new Set(responses.map((response) => response.etag).filter(Boolean));
     if (revisions.size > 1) {
       throw new ApiError('Анализ изменился во время загрузки. Обновите данные.', 412);
-    }
-  }
-
-  private ensureCompleteCatalogs(catalogs: Array<{ total: number; items: unknown[] }>): void {
-    if (catalogs.some((catalog) => catalog.total > catalog.items.length)) {
-      throw new ApiError(
-        'Объём каталога превышает 1000 записей. Этот интерфейс пока поддерживает до 1000 записей на каталог.',
-      );
     }
   }
 }

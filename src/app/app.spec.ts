@@ -3,11 +3,11 @@ import { signal } from '@angular/core';
 import { provideRouter, RouteReuseStrategy } from '@angular/router';
 import { EntityRouteReuseStrategy } from './core/entity-route-reuse';
 import { RouterTestingHarness } from '@angular/router/testing';
-import examples from '../../public/demo-responses.json';
+import examples from '../testing/contract-examples.json';
 import { routes } from './app.routes';
 import { PilotApi } from './core/api';
 import { AnalysisStore } from './core/store';
-import { readDemo } from './core/demo';
+import { readContractExample } from '../testing/contract-reader';
 
 describe('Pilot Flow route integration', () => {
   it('renders each workflow page with contract data, including deep links', async () => {
@@ -18,14 +18,25 @@ describe('Pilot Flow route integration', () => {
         {
           provide: PilotApi,
           useValue: {
-            mode: signal('demo'),
-            get: async (path: string) => ({ data: readDemo(examples, path), etag: null }),
+            session: { authenticated: signal(false) },
+            all: async (path: string) => ({
+              data: (readContractExample(examples, path + '?limit=1000') as { items: unknown[] })
+                .items,
+              etag: null,
+            }),
+            get: async (path: string) => ({
+              data: readContractExample(examples, path),
+              etag: null,
+            }),
           },
         },
       ],
     });
     const store = TestBed.inject(AnalysisStore);
-    await store.open();
+    await store.open(
+      '00000000-0000-4000-8000-000000000001',
+      '00000000-0000-4000-8000-000000000011',
+    );
     expect(store.error()).toBeNull();
     const harness = await RouterTestingHarness.create();
     const pages = [

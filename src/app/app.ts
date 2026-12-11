@@ -48,7 +48,7 @@ export class App {
         this.store.notice.set('');
       }
     });
-    void this.store.open();
+    void this.store.restore();
   }
   active(path: string): boolean {
     const current = this.url();

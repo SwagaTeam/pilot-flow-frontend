@@ -48,11 +48,7 @@
       @if (!selected()) {
         <a [routerLink]="file.path">Открыть</a>
       }
-      <button
-        class="text-button"
-        [disabled]="store.api.mode() === 'demo' || downloading()"
-        (click)="download(file.key)"
-      >
+      <button class="text-button" [disabled]="downloading()" (click)="download(file.key)">
         Скачать PDF
       </button>
     </div>
@@ -89,11 +85,7 @@
   </label>
 }
 <div class="page-actions">
-  <button
-    class="button"
-    [disabled]="store.api.mode() === 'demo' || downloading()"
-    (click)="download()"
-  >
+  <button class="button" [disabled]="downloading()" (click)="download()">
     {{ downloading() ? 'Формируем PDF…' : 'Скачать комплект PDF' }}
   </button>
   @if (!selected() && store.version()?.state === 'draft') {
@@ -112,10 +104,7 @@
       Основание новой версии
       <input name="reason" required [(ngModel)]="forkReason" />
     </label>
-    <button
-      class="button"
-      [disabled]="forkForm.invalid || store.api.mode() === 'demo' || store.saving()"
-    >
+    <button class="button" [disabled]="forkForm.invalid || store.saving()">
       Создать новый черновик
     </button>
   </form>

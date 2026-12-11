@@ -8,8 +8,9 @@
     "test": "ng test --watch=false",
     "generate:contract": "node scripts/generate-contract.mjs",
     "mock": "node mock-server.mjs",
-    "format": "prettier --write src scripts angular.json package.json proxy.conf.json tsconfig*.json README.md",
-    "format:check": "prettier --check src scripts angular.json package.json proxy.conf.json tsconfig*.json README.md"
+    "format": "prettier --write src scripts angular.json package.json proxy.conf.cjs public/config.json tsconfig*.json README.md",
+    "format:check": "prettier --check src scripts angular.json package.json proxy.conf.cjs public/config.json tsconfig*.json README.md",
+    "start:local": "node scripts/start-local.mjs"
   },
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || ^26.0.0"

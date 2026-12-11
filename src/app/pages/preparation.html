@@ -159,19 +159,8 @@
     </div>
   </details>
   <div class="page-actions">
-    <span class="muted">
-      {{
-        store.api.mode() === 'demo'
-          ? 'Учебный пример · изменения не сохраняются'
-          : 'Данные сохранятся при переходе'
-      }}
-    </span>
-    <button
-      class="primary"
-      [disabled]="
-        form.invalid || store.saving() || (store.api.mode() === 'live' && !store.writable())
-      "
-    >
+    <span class="muted">Данные сохранятся при переходе</span>
+    <button class="primary" [disabled]="form.invalid || !store.writable()">
       Перейти к продукции
     </button>
   </div>

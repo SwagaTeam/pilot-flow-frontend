@@ -43,10 +43,6 @@ export class PreparationPage {
     if (key === 'financialPeriod') this.draft.revenueEvidence.period = this.draft[key];
   }
   async next(): Promise<void> {
-    if (this.store.api.mode() === 'demo') {
-      await this.router.navigateByUrl('/products');
-      return;
-    }
     await this.store.save('', this.draft, this.etag);
     if (!this.store.error()) await this.router.navigateByUrl('/products');
   }

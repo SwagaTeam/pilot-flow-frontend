@@ -1,7 +1,8 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { DemoExamples, readDemo } from './demo';
+import { AuthSession } from './session';
+import { APP_CONFIG } from './config';
 import { Issue, Problem } from './models';
 
 export class ApiError extends Error {
@@ -23,39 +24,46 @@ export interface ApiResult<T> {
 @Injectable({ providedIn: 'root' })
 export class PilotApi {
   private readonly http = inject(HttpClient);
-  readonly mode = signal<'demo' | 'live'>('demo');
-  private token = '';
-  private examples?: Promise<DemoExamples>;
+  readonly session = inject(AuthSession);
+  private readonly config = inject(APP_CONFIG);
 
   connect(token: string): void {
-    this.token = token.trim().replace(/^Bearer\s+/i, '');
-    this.mode.set('live');
+    this.session.connect(token);
   }
-  useDemo(): void {
-    this.token = '';
-    this.mode.set('demo');
-  }
-  private headers(etag?: string): HttpHeaders {
-    let headers = new HttpHeaders();
-    if (this.token) headers = headers.set('Authorization', `Bearer ${this.token}`);
+  private async headers(etag?: string): Promise<HttpHeaders> {
+    const token = await this.session.accessToken();
+    let headers = new HttpHeaders({ Authorization: `Bearer ${token}` });
     if (etag) headers = headers.set('If-Match', etag);
     return headers;
   }
 
-  async get<T>(path: string): Promise<ApiResult<T>> {
-    if (this.mode() === 'demo') {
-      this.examples ??= firstValueFrom(this.http.get<DemoExamples>('/demo-responses.json')).catch(
-        (error: unknown) => {
-          this.examples = undefined;
-          throw error;
-        },
+  /** Fetch all server pages, rejecting revisions mixed by concurrent changes. */
+  async all<T>(path: string): Promise<ApiResult<T[]>> {
+    const items: T[] = [];
+    let offset = 0;
+    let revision: string | null = null;
+    while (true) {
+      const separator = path.includes('?') ? '&' : '?';
+      const page = await this.get<{ items: T[]; total: number }>(
+        `${path}${separator}offset=${offset}&limit=1000`,
       );
-      const data = readDemo(await this.examples, path) as T;
-      return { data, etag: null };
+      if (revision && page.etag && revision !== page.etag)
+        throw new ApiError('Каталог изменился во время загрузки. Повторите чтение.', 412);
+      revision ??= page.etag;
+      items.push(...page.data.items);
+      if (items.length >= page.data.total) return { data: items, etag: revision };
+      if (!page.data.items.length) throw new ApiError('Сервер вернул неполную страницу каталога.');
+      offset += page.data.items.length;
     }
+  }
+
+  async get<T>(path: string): Promise<ApiResult<T>> {
     try {
       const response = await firstValueFrom(
-        this.http.get<T>(`/api/v1${path}`, { headers: this.headers(), observe: 'response' }),
+        this.http.get<T>(`${this.config.apiBaseUrl}${path}`, {
+          headers: await this.headers(),
+          observe: 'response',
+        }),
       );
       return { data: response.body as T, etag: response.headers.get('ETag') };
     } catch (error) {
@@ -69,19 +77,14 @@ export class PilotApi {
     body: unknown,
     etag?: string,
   ): Promise<ApiResult<T>> {
-    if (this.mode() === 'demo') {
-      throw new ApiError(
-        'Учебные данные доступны только для просмотра. Подключите API, чтобы сохранять изменения.',
-      );
-    }
     if (path.includes('/versions/') && !etag) {
       throw new ApiError('Не получена версия данных. Обновите анализ перед сохранением.');
     }
     try {
       const response = await firstValueFrom(
-        this.http.request<T>(method, `/api/v1${path}`, {
+        this.http.request<T>(method, `${this.config.apiBaseUrl}${path}`, {
           body,
-          headers: this.headers(etag),
+          headers: await this.headers(etag),
           observe: 'response',
         }),
       );
@@ -92,12 +95,12 @@ export class PilotApi {
   }
 
   async download(path: string, filename: string): Promise<void> {
-    if (this.mode() === 'demo') {
-      throw new ApiError('PDF формирует бэкенд. Подключите API для выгрузки.');
-    }
     try {
       const blob = await firstValueFrom(
-        this.http.get(`/api/v1${path}`, { headers: this.headers(), responseType: 'blob' }),
+        this.http.get(`${this.config.apiBaseUrl}${path}`, {
+          headers: await this.headers(),
+          responseType: 'blob',
+        }),
       );
       const url = URL.createObjectURL(blob);
       const downloadLink = document.createElement('a');
@@ -129,11 +132,11 @@ export class PilotApi {
       case 412:
         return 'Данные изменились в другой сессии. Ваши поля сохранены на экране. Скопируйте изменения и перечитайте анализ перед повторным сохранением.';
       case 401:
-        return 'Сессия не авторизована. Укажите действующий Bearer JWT в подключении.';
+        return 'Сессия не авторизована. Войдите повторно на странице анализов.';
       case 0:
       case 502:
       case 504:
-        return 'API недоступен. Проверьте запуск бэкенда и адрес в proxy.conf.json.';
+        return 'API недоступен. Проверьте запуск бэкенда и адрес API в конфигурации.';
       default:
         return detail || 'Запрос не выполнен. Попробуйте ещё раз.';
     }

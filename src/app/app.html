@@ -16,7 +16,7 @@
     {{ store.protocol()?.protocolNumber || store.version()?.versionNumber || '—' }}
   </div>
   <a class="environment" routerLink="/connection">
-    {{ store.api.mode() === 'demo' ? 'Учебные данные' : 'Рабочий API' }}
+    Мои анализы
     <span aria-hidden="true">⌄</span>
   </a>
 </header>
@@ -70,14 +70,14 @@
       }
       @if (url().startsWith('/connection')) {
         <router-outlet />
+      } @else if (store.version()) {
+        <router-outlet />
       } @else if (store.busy()) {
         <div class="loading" role="status">
           <span class="spinner"></span>
           <h1>Загружаем анализ</h1>
           <p>Проверяем продукцию, семейства и расчёты…</p>
         </div>
-      } @else if (store.version()) {
-        <router-outlet />
       } @else if (!store.error()) {
         <div class="empty">
           <h1>Откройте анализ</h1>
@@ -87,13 +87,7 @@
     </div>
     <footer class="app-footer">
       <span>
-        {{
-          store.api.mode() === 'demo'
-            ? 'Учебный пример · только просмотр'
-            : store.version()?.state === 'fixed'
-              ? 'Зафиксированная версия'
-              : 'Черновик сохранён'
-        }}
+        {{ store.version()?.state === 'fixed' ? 'Зафиксированная версия' : 'Черновик анализа' }}
         @if (store.version()?.updatedAt) {
           · {{ store.version()?.updatedAt | date: 'dd.MM.yyyy, HH:mm' }}
         }
