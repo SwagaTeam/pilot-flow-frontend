@@ -19,6 +19,7 @@ describe('Pilot Flow route integration', () => {
   it('keeps unsaved data on the primary confirmation action and discards only after the explicit alternative', async () => {
     const session = {
       authenticated: signal(false),
+      canEditScoring: signal(false),
       problem: signal(''),
       initialize: async () => undefined,
     };
@@ -67,6 +68,7 @@ describe('Pilot Flow route integration', () => {
   it('redirects a protected deep link to a standalone login without the application layout', async () => {
     const session = {
       authenticated: signal(false),
+      canEditScoring: signal(false),
       problem: signal(''),
       initialize: async () => undefined,
     };

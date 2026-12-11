@@ -1,0 +1,82 @@
+<pf-page-heading
+  title="Формулы оценки"
+  subtitle="Настройте баллы по каждому критерию и формулу итогового балла."
+/>
+@if (loading()) {
+  <p role="status">Загружаем формулы…</p>
+}
+@if (error()) {
+  <p class="callout warning" role="alert">{{ error() }}</p>
+}
+@if (!loading() && (stale() || !current())) {
+  <button tuiButton type="button" size="m" appearance="secondary-grayscale" (click)="load()">
+    Загрузить действующие формулы
+  </button>
+}
+@if (feedback()) {
+  <p class="callout success" role="status">{{ feedback() }}</p>
+}
+@if (formulas(); as draft) {
+  <details class="callout">
+    <summary>Как записывать формулы</summary>
+    <p>
+      Используйте числа с десятичной точкой, переменные из подсказок, скобки и операции
+      <code>+ - * /</code>
+      . Условие
+      <code>if(value >= 50, 2, 3)</code>
+      даёт 2 балла при значении от 50 и 3 балла в остальных случаях.
+      <code>empty</code>
+      оставляет критерий без оценки.
+    </p>
+    <p>
+      Результат должен быть числом от 0 до 1 000 000. Изменение формул создаёт новую версию правил.
+      Анализы, которые уже созданы, сохраняют прежнюю версию.
+    </p>
+  </details>
+  <form (ngSubmit)="publish()">
+    @for (field of fields; track field.id) {
+      <label class="section">
+        <strong>{{ field.label }}</strong>
+        <small class="muted" [id]="field.id + '-help'">{{ field.help }}</small>
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <textarea
+            tuiTextarea
+            [name]="field.id"
+            [id]="field.id + '-formula'"
+            [ngModel]="draft[field.id]"
+            (ngModelChange)="edit(field.id, $event)"
+            [minRows]="2"
+            [disabled]="publishing() || loading()"
+            [attr.aria-describedby]="field.id + '-help'"
+            [attr.aria-invalid]="!!fieldErrors()[field.id]"
+            maxlength="300"
+            required
+            spellcheck="false"
+          ></textarea>
+        </tui-textfield>
+        @if (fieldErrors()[field.id]; as message) {
+          <small class="callout warning" role="alert">{{ message }}</small>
+        }
+      </label>
+    }
+    <label class="check-label">
+      <input
+        type="checkbox"
+        name="confirmed"
+        [(ngModel)]="confirmed"
+        [disabled]="!canPublish() || publishing()"
+      />
+      Применить формулы к новым анализам и новым версиям.
+    </label>
+    <div class="page-actions">
+      <button
+        tuiButton
+        type="submit"
+        size="m"
+        [disabled]="!canPublish() || !confirmed || publishing() || loading()"
+      >
+        {{ publishing() ? 'Публикуем…' : 'Опубликовать формулы' }}
+      </button>
+    </div>
+  </form>
+}

@@ -16,6 +16,7 @@ export function safeReturnUrl(value: string | null): string {
 export class AuthSession {
   private readonly identity = inject(IDENTITY_CLIENT);
   readonly authenticated = signal(false);
+  readonly canEditScoring = signal(false);
   readonly ready = signal(false);
   readonly problem = signal('');
   private initialization?: Promise<void>;
@@ -31,6 +32,7 @@ export class AuthSession {
     this.identity.onAuthRefreshSuccess = () => this.sync();
     this.identity.onAuthLogout = () => {
       this.authenticated.set(false);
+      this.canEditScoring.set(false);
       if (!this.loggingOut) this.problem.set('Сессия завершена. Войдите снова.');
     };
     this.identity.onTokenExpired = () => {
@@ -85,6 +87,7 @@ export class AuthSession {
     ++this.generation;
     this.identity.clearToken();
     this.authenticated.set(false);
+    this.canEditScoring.set(false);
     this.problem.set('Сервер не принял сессию. Войдите снова.');
   }
 
@@ -95,6 +98,7 @@ export class AuthSession {
     sessionStorage.removeItem('pilot-flow.analysis');
     sessionStorage.removeItem(returnKey);
     this.authenticated.set(false);
+    this.canEditScoring.set(false);
     await this.identity.logout({ redirectUri: new URL('/login', location.origin).href });
   }
 
@@ -162,6 +166,10 @@ export class AuthSession {
   private sync(): void {
     if (this.loggingOut) return;
     this.authenticated.set(!!this.identity.authenticated);
+    this.canEditScoring.set(
+      !!this.identity.authenticated &&
+        this.identity.resourceAccess?.['pilot-flow-api']?.roles.includes('scoring-admin') === true,
+    );
     if (this.identity.authenticated) {
       this.problem.set('');
       clearTimeout(this.retryTimer);

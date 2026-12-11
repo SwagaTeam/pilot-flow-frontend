@@ -17,6 +17,13 @@ const requireSession = async (_route: unknown, state: { url: string }) => {
   );
 };
 
+const requireScoringAdmin = async () => {
+  const session = inject(AuthSession);
+  const router = inject(Router);
+  await session.initialize();
+  return session.canEditScoring() || router.createUrlTree(['/connection']);
+};
+
 const pages: Routes = [
   { path: 'login', loadComponent: () => import('./pages/login').then((m) => m.LoginPage) },
   { path: 'login/callback', loadComponent: () => import('./pages/login').then((m) => m.LoginPage) },
@@ -85,12 +92,22 @@ const pages: Routes = [
     path: 'operations/:id',
     loadComponent: () => import('./pages/operations').then((m) => m.OperationsPage),
   },
+  { path: 'admin', pathMatch: 'full', redirectTo: 'admin/scoring' },
+  {
+    path: 'admin/scoring',
+    canActivate: [requireScoringAdmin],
+    loadComponent: () => import('./pages/scoring-admin').then((m) => m.ScoringAdminPage),
+  },
   { path: 'rules', loadComponent: () => import('./pages/rules').then((m) => m.RulesPage) },
   { path: '**', redirectTo: 'preparation' },
 ];
 
 export const routes: Routes = pages.map((page) =>
   page.loadComponent && !page.path?.startsWith('login')
-    ? { ...page, canActivate: [requireSession], canDeactivate: [confirmUnsavedChanges] }
+    ? {
+        ...page,
+        canActivate: [requireSession, ...(page.canActivate ?? [])],
+        canDeactivate: [confirmUnsavedChanges],
+      }
     : page,
 );

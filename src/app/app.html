@@ -55,6 +55,9 @@
         </div>
         <footer class="sidebar-bottom">
           <a tuiAsideItem iconStart="@tui.book-open" routerLink="/rules">Методика расчёта</a>
+          @if (session.canEditScoring()) {
+            <a tuiAsideItem iconStart="@tui.settings" routerLink="/admin/scoring">Формулы оценки</a>
+          }
           <div class="account">
             <tui-icon icon="@tui.circle-user-round" />
             <div>

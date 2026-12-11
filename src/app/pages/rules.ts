@@ -4,6 +4,13 @@ import { RuleSet } from '../core/models';
 import { PageHeading } from '../shared/ui';
 
 const ruleNames: Record<string, string> = {
+  revenueShare: 'Доля выручки',
+  margin: 'Маржинальность',
+  salesGrowth: 'Прогноз роста продаж',
+  load: 'Загрузка',
+  productionType: 'Тип производства',
+  labor: 'Трудоёмкость',
+  total: 'Итоговый балл',
   REVENUE_MINIMUM: 'Какая доля выручки допускается',
   DURATION_MAXIMUM: 'Какой срок изготовления допускается',
   LABOR_DESCENDING: 'Как оценивается трудоёмкость',
@@ -26,7 +33,7 @@ const ruleNames: Record<string, string> = {
   template: `
     <pf-page-heading
       title="Как считаются баллы"
-      subtitle="Программа складывает шесть оценок, чтобы определить приоритетный поток для пилотного проекта. Чем выше сумма, тем выше место."
+      subtitle="Итоговый балл определяет место потока в рейтинге. Правила зависят от версии анализа."
     />
     @if (rules(); as rules) {
       @if (rules.version === 'fck-2026-mr11-v2') {
