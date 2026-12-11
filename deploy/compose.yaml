@@ -1,0 +1,26 @@
+name: pilot-flow-web
+services:
+  frontend:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - /opt/pilot-flow-frontend:/site:ro
+    command: [caddy, run, --config, /site/config/Static.Caddyfile, --adapter, caddyfile]
+    networks: [edge]
+    healthcheck:
+      test: [CMD-SHELL, "wget -q -T 3 --spider http://127.0.0.1:8080/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+networks:
+  edge:
+    external: true
+    name: pilot-flow_edge
