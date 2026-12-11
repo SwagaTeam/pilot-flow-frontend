@@ -8,72 +8,158 @@
     <div class="form-grid">
       <label>
         Номер протокола
-        <input name="number" [(ngModel)]="draft.protocolNumber" />
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <input
+            tuiInput
+            [disabled]="!store.writable()"
+            name="number"
+            [(ngModel)]="draft.protocolNumber"
+          />
+        </tui-textfield>
       </label>
       <label>
         Дата протокола
-        <input
-          type="date"
-          name="date"
-          [(ngModel)]="draft.protocolDate"
-          (ngModelChange)="draft.protocolDate = $event || null"
-        />
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <input
+            tuiInput
+            [disabled]="!store.writable()"
+            type="date"
+            name="date"
+            [(ngModel)]="draft.protocolDate"
+            (ngModelChange)="draft.protocolDate = $event || null"
+          />
+        </tui-textfield>
       </label>
       <label>
         Номер соглашения
-        <input name="agreement" [(ngModel)]="draft.agreementNumber" />
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <input
+            tuiInput
+            [disabled]="!store.writable()"
+            name="agreement"
+            [(ngModel)]="draft.agreementNumber"
+          />
+        </tui-textfield>
       </label>
       <label>
         Дата соглашения
-        <input
-          type="date"
-          name="agreementDate"
-          [(ngModel)]="draft.agreementDate"
-          (ngModelChange)="draft.agreementDate = $event || null"
-        />
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <input
+            tuiInput
+            [disabled]="!store.writable()"
+            type="date"
+            name="agreementDate"
+            [(ngModel)]="draft.agreementDate"
+            (ngModelChange)="draft.agreementDate = $event || null"
+          />
+        </tui-textfield>
       </label>
       <label>
         Предприятие — участник соглашения
-        <input name="enterprise" [(ngModel)]="draft.enterpriseParty" />
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <input
+            tuiInput
+            [disabled]="!store.writable()"
+            name="enterprise"
+            [(ngModel)]="draft.enterpriseParty"
+          />
+        </tui-textfield>
       </label>
       <label>
         Партнёр — участник соглашения
-        <input name="partner" [(ngModel)]="draft.partnerParty" />
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <input
+            tuiInput
+            [disabled]="!store.writable()"
+            name="partner"
+            [(ngModel)]="draft.partnerParty"
+          />
+        </tui-textfield>
       </label>
       <label class="span-2">
         Место подписания
-        <input name="place" [(ngModel)]="draft.signingPlace" />
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <input
+            tuiInput
+            [disabled]="!store.writable()"
+            name="place"
+            [(ngModel)]="draft.signingPlace"
+          />
+        </tui-textfield>
       </label>
     </div>
     <h2>Составитель протокола</h2>
     <div class="form-grid">
       <label>
         ФИО
-        <input name="preparedName" [(ngModel)]="draft.preparedBy.fullName" />
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <input
+            tuiInput
+            [disabled]="!store.writable()"
+            name="preparedName"
+            [(ngModel)]="draft.preparedBy.fullName"
+          />
+        </tui-textfield>
       </label>
       <label>
         Должность
-        <input name="preparedPosition" [(ngModel)]="draft.preparedBy.position" />
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <input
+            tuiInput
+            [disabled]="!store.writable()"
+            name="preparedPosition"
+            [(ngModel)]="draft.preparedBy.position"
+          />
+        </tui-textfield>
       </label>
     </div>
     <h2>Принимает решение</h2>
     <div class="form-grid">
       <label>
         ФИО
-        <input name="approvedName" [(ngModel)]="draft.approvedBy.fullName" />
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <input
+            tuiInput
+            [disabled]="!store.writable()"
+            name="approvedName"
+            [(ngModel)]="draft.approvedBy.fullName"
+          />
+        </tui-textfield>
       </label>
       <label>
         Должность
-        <input name="approvedPosition" [(ngModel)]="draft.approvedBy.position" />
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <input
+            tuiInput
+            [disabled]="!store.writable()"
+            name="approvedPosition"
+            [(ngModel)]="draft.approvedBy.position"
+          />
+        </tui-textfield>
       </label>
     </div>
     <label class="section">
       Выводы по выбору пилотного потока
-      <textarea rows="5" name="conclusions" [(ngModel)]="draft.conclusions"></textarea>
+      <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+        <textarea
+          tuiTextarea
+          [minRows]="3"
+          [disabled]="!store.writable()"
+          rows="5"
+          name="conclusions"
+          [(ngModel)]="draft.conclusions"
+        ></textarea>
+      </tui-textfield>
     </label>
     <div class="page-actions">
       <a class="text-button" routerLink="/documents">Отмена</a>
-      <button class="primary" [disabled]="!store.writable() || form.invalid">
+      <button
+        tuiButton
+        size="m"
+        appearance="primary"
+        class="primary"
+        [disabled]="!store.writable() || form.invalid"
+      >
         Сохранить протокол и перейти к печати
       </button>
     </div>

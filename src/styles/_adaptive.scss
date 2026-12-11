@@ -1,0 +1,145 @@
+@media (max-width: 1200px) {
+  .app-shell {
+    --sidebar-width: 224px;
+  }
+  .app-header {
+    padding-inline: 1.5rem;
+  }
+  .content-body {
+    padding: 1.5rem 1.5rem 0;
+  }
+  .sheet-tabs {
+    padding-inline: 1.5rem;
+  }
+  .step-link small {
+    display: none;
+  }
+  .date-range {
+    flex-wrap: wrap;
+  }
+  .date-range > span {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .app-shell {
+    display: block;
+  }
+  .app-header {
+    min-block-size: 4rem;
+    padding-inline: 1rem;
+  }
+  .app-header .menu-toggle {
+    display: inline-flex;
+  }
+  .app-shell > .sidebar[tuiNavigationAside] {
+    display: none;
+    position: fixed;
+    z-index: 25;
+    inset-block-start: 4rem;
+    inline-size: 252px;
+    block-size: calc(100dvh - 4rem);
+    border-inline-end: 1px solid var(--line);
+  }
+  .app-shell > .sidebar[tuiNavigationAside].open {
+    display: flex;
+  }
+  .sidebar .brand {
+    display: none;
+  }
+  .header-status .save-state {
+    display: none;
+  }
+  .content-body {
+    padding: 1.5rem 1rem 0;
+  }
+  .sheet-tabs {
+    padding-inline: 1rem;
+    overflow: auto;
+  }
+  .app-footer {
+    padding-inline: 1rem;
+    flex-wrap: wrap;
+  }
+  .form-grid,
+  .metric-cards {
+    grid-template-columns: 1fr;
+  }
+  .span-2 {
+    grid-column: auto;
+  }
+  .toolbar > label,
+  .toolbar > [tuiButton] {
+    flex: 1 1 100%;
+    max-inline-size: none;
+  }
+  .page-title-row {
+    flex-wrap: wrap;
+  }
+  .page-title-row > pf-page-heading {
+    flex-basis: 100%;
+  }
+  .page-title-row > button {
+    margin-block: -0.75rem 1rem;
+  }
+  .summary-strip {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .summary-strip > div {
+    padding: 0;
+    border: 0;
+  }
+  .summary-strip strong {
+    font-size: 1.25rem;
+  }
+  .decision-summary {
+    grid-template-columns: 1fr;
+  }
+  .page-actions > [appearance='primary'] {
+    inline-size: 100%;
+  }
+  .document-row {
+    flex-wrap: wrap;
+  }
+  .login-screen {
+    grid-template-columns: 1fr;
+  }
+  .login-context {
+    padding: 1.5rem;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--line);
+  }
+  .login-description,
+  .login-context footer {
+    display: none;
+  }
+  .login-form-area {
+    padding: 3rem 1.5rem;
+    align-items: start;
+  }
+}
+@media print {
+  .app-shell > .sidebar[tuiNavigationAside],
+  .app-header,
+  .app-footer,
+  .page-actions,
+  .sheet-tabs,
+  .back-link {
+    display: none;
+  }
+  .app-shell {
+    display: block;
+  }
+  .content-body {
+    padding: 0;
+    max-inline-size: none;
+  }
+  .table-scroll {
+    overflow: visible;
+  }
+  table[tuiTable] {
+    font-size: 10px;
+    min-inline-size: 0;
+  }
+}

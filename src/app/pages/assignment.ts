@@ -1,3 +1,5 @@
+import { TuiNotification, TuiButton } from '@taiga-ui/core';
+import { TuiTable } from '@taiga-ui/addon-table';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink, ActivatedRoute, Router } from '@angular/router';
 import { AnalysisStore } from '../core/store';
@@ -6,7 +8,7 @@ import { PageHeading, Issues } from '../shared/ui';
 
 @Component({
   selector: 'pf-assignment',
-  imports: [RouterLink, PageHeading, Issues],
+  imports: [TuiNotification, TuiButton, TuiTable, RouterLink, PageHeading, Issues],
   templateUrl: './assignment.html',
 })
 export class AssignmentPage {

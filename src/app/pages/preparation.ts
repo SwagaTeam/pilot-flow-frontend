@@ -1,3 +1,7 @@
+import { TuiInput, TuiButton, TuiCheckbox, TuiDataList } from '@taiga-ui/core';
+import { TuiTextarea, TuiSelect, TuiChevron } from '@taiga-ui/kit';
+import { TuiTable } from '@taiga-ui/addon-table';
+import { ChoiceLabel } from '../shared/choice-label';
 import { DecimalInput } from '../shared/decimal-input';
 import { EditForm } from '../shared/edit-form';
 import { EvidenceEditor } from '../shared/evidence-editor';
@@ -10,10 +14,43 @@ import { completeMonthsBefore } from '../shared/period';
 
 @Component({
   selector: 'pf-preparation',
-  imports: [DecimalInput, EditForm, EvidenceEditor, FormsModule, PageHeading],
+  imports: [
+    TuiInput,
+    TuiButton,
+    TuiCheckbox,
+    TuiDataList,
+    TuiTextarea,
+    TuiSelect,
+    TuiChevron,
+    TuiTable,
+    ChoiceLabel,
+    DecimalInput,
+    EditForm,
+    EvidenceEditor,
+    FormsModule,
+    PageHeading,
+  ],
   templateUrl: './preparation.html',
 })
 export class PreparationPage {
+  readonly participantRoles = [
+    {
+      value: 'operator',
+      label: 'Вводит данные',
+    },
+    {
+      value: 'protocolPreparer',
+      label: 'Составляет протокол',
+    },
+    {
+      value: 'decisionMaker',
+      label: 'Принимает решение',
+    },
+    {
+      value: 'specialist',
+      label: 'Специалист',
+    },
+  ] as const;
   readonly store = inject(AnalysisStore);
   private readonly router = inject(Router);
   readonly draft = structuredClone(this.store.version()!.data);

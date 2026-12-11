@@ -1,3 +1,5 @@
+import { TuiInput, TuiButton } from '@taiga-ui/core';
+import { TuiTextarea } from '@taiga-ui/kit';
 import { EditForm } from '../shared/edit-form';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -8,7 +10,7 @@ import { PageHeading } from '../shared/ui';
 
 @Component({
   selector: 'pf-protocol',
-  imports: [EditForm, FormsModule, RouterLink, PageHeading],
+  imports: [TuiInput, TuiButton, TuiTextarea, EditForm, FormsModule, RouterLink, PageHeading],
   templateUrl: './protocol.html',
 })
 export class ProtocolPage {

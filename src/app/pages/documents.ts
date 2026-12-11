@@ -1,3 +1,5 @@
+import { TuiNotification, TuiButton, TuiCheckbox, TuiInput } from '@taiga-ui/core';
+import { TuiBadge } from '@taiga-ui/kit';
 import { ApiError } from '../core/api';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +11,18 @@ import { PageHeading, Issues } from '../shared/ui';
 
 @Component({
   selector: 'pf-documents',
-  imports: [FormsModule, RouterLink, DatePipe, PageHeading, Issues],
+  imports: [
+    TuiNotification,
+    TuiButton,
+    TuiCheckbox,
+    TuiInput,
+    TuiBadge,
+    FormsModule,
+    RouterLink,
+    DatePipe,
+    PageHeading,
+    Issues,
+  ],
   templateUrl: './documents.html',
 })
 export class DocumentsPage {

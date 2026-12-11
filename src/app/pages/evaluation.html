@@ -4,7 +4,7 @@
     subtitle="Пройдите по ссылкам в замечаниях. Они ведут к той строке или форме, которую нужно дополнить."
   />
   @if (store.validation()?.canFinalize) {
-    <div class="callout success">
+    <div tuiNotification size="m" appearance="positive" class="callout success">
       <strong>Данные готовы для сохранения решения</strong>
       <p>Проверьте документы и подтвердите согласованный выбор.</p>
       <a routerLink="/documents">К протоколу и печати →</a>
@@ -13,14 +13,16 @@
   <pf-issues [issues]="store.validation()?.issues ?? []" />
   <div class="page-actions">
     <a routerLink="/preparation">← Проверить сведения о предприятии</a>
-    <a class="button primary" routerLink="/documents">Вернуться к документам</a>
+    <a tuiButton size="m" appearance="primary" class="button primary" routerLink="/documents">
+      Вернуться к документам
+    </a>
   </div>
 } @else if (kind === 'admission') {
   <pf-page-heading
     title="Какие потоки участвуют в сравнении"
     subtitle="Программа проверяет три условия по введённым вами данным. Потоки, не прошедшие проверку, в рейтинге не участвуют."
   />
-  <div class="callout">
+  <div tuiNotification size="m" appearance="info" class="callout">
     <strong>Условия участия</strong>
     <p>
       Доля в выручке — от 10 %. Изделия включены в производственный план. Изготовление каждого
@@ -28,28 +30,39 @@
     </p>
   </div>
   <div class="table-scroll">
-    <table>
+    <table tuiTable size="m">
       <thead>
         <tr>
-          <th>Производственный поток</th>
-          <th>Доля выручки, %</th>
-          <th>Срок изготовления, дней</th>
-          <th>Участвует?</th>
-          <th>Что проверить</th>
+          <th tuiTh>Производственный поток</th>
+          <th tuiTh>Доля выручки, %</th>
+          <th tuiTh>Срок изготовления, дней</th>
+          <th tuiTh>Участвует?</th>
+          <th tuiTh>Что проверить</th>
         </tr>
       </thead>
       <tbody>
         @for (family of rows(); track family.familyId) {
           <tr>
-            <td>
+            <td tuiTd>
               <a [routerLink]="['/families', family.familyId]">
                 {{ store.familyName(family.familyId) }}
               </a>
             </td>
-            <td>{{ family.revenueSharePercent | decimal }}</td>
-            <td>{{ family.maxCalendarDurationDays | decimal }}</td>
-            <td>
+            <td tuiTd>{{ family.revenueSharePercent | decimal }}</td>
+            <td tuiTd>{{ family.maxCalendarDurationDays | decimal }}</td>
+            <td tuiTd>
               <span
+                tuiBadge
+                size="s"
+                [appearance]="
+                  family.admission === 'admitted'
+                    ? 'positive'
+                    : family.admission === 'excluded'
+                      ? 'negative'
+                      : family.admission === 'unknown'
+                        ? 'warning'
+                        : 'neutral'
+                "
                 class="badge"
                 [class.good]="family.admission === 'admitted'"
                 [class.bad]="family.admission === 'excluded'"
@@ -58,7 +71,7 @@
                 {{ admission(family.admission) }}
               </span>
             </td>
-            <td>
+            <td tuiTd>
               @for (issue of family.issues; track $index) {
                 <p>{{ issue.message }}</p>
               } @empty {
@@ -67,7 +80,7 @@
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="5">Сначала создайте группы продукции на листе 3.</td></tr>
+          <tr><td tuiTd colspan="5">Сначала создайте группы продукции на листе 3.</td></tr>
         }
       </tbody>
     </table>
@@ -75,7 +88,9 @@
   <pf-issues [issues]="store.evaluation()?.issues ?? []" />
   <div class="page-actions">
     <a routerLink="/families">← Проверить группы продукции</a>
-    <a class="button primary" routerLink="/comparison">К показателям и баллам →</a>
+    <a tuiButton size="m" appearance="primary" class="button primary" routerLink="/comparison">
+      К показателям и баллам →
+    </a>
   </div>
 } @else {
   <pf-page-heading
@@ -83,7 +98,7 @@
     subtitle="Здесь выбираем, какой производственный поток приоритетнее для пилотного проекта по повышению производительности. Чем больше итоговый балл, тем выше приоритет."
   />
   @if (!store.evaluation()?.canRecommend) {
-    <div class="callout warning">
+    <div tuiNotification size="m" appearance="warning" class="callout warning">
       <strong>Сравнение ещё не закончено</strong>
       <p>
         Нажмите «Заполнить показатели» у каждого потока. Неизвестные данные и неразрешённые
@@ -99,7 +114,7 @@
       </ul>
     </div>
   } @else {
-    <div class="callout success">
+    <div tuiNotification size="m" appearance="positive" class="callout success">
       <strong>Рейтинг рассчитан по сохранённым данным</strong>
       <p>
         Сумма складывается из шести оценок по методике. Показатель с обоснованным пропуском остаётся
@@ -107,8 +122,14 @@
       </p>
     </div>
   }
-  <div class="view-switch" role="group" aria-label="Что показать в таблице">
+  <tui-tabs
+    class="view-switch"
+    [activeItemIndex]="view() === 'data' ? 0 : 1"
+    aria-label="Что показать в таблице"
+  >
     <button
+      tuiTab
+      type="button"
       [class.active]="view() === 'data'"
       [attr.aria-pressed]="view() === 'data'"
       (click)="view.set('data')"
@@ -116,13 +137,15 @@
       Исходные показатели
     </button>
     <button
+      tuiTab
+      type="button"
       [class.active]="view() === 'scores'"
       [attr.aria-pressed]="view() === 'scores'"
       (click)="view.set('scores')"
     >
       Оценки в баллах
     </button>
-  </div>
+  </tui-tabs>
   <p class="table-note">
     {{
       view() === 'data'
@@ -131,47 +154,53 @@
     }}
   </p>
   <div class="table-scroll">
-    <table class="score-table">
+    <table tuiTable size="m" class="score-table">
       <thead>
         <tr>
-          <th>Производственный поток</th>
-          <th>
+          <th tuiTh>Производственный поток</th>
+          <th tuiTh>
             Доля выручки
             @if (view() === 'data') {
               , %
             }
           </th>
-          <th>
+          <th tuiTh>
             Маржинальность
             @if (view() === 'data') {
               , %
             }
           </th>
-          <th>
+          <th tuiTh>
             Рост продаж
             @if (view() === 'data') {
               , %
             }
           </th>
-          <th>
+          <th tuiTh>
             Загрузка
             @if (view() === 'data') {
               , %
             }
           </th>
-          <th>Тип производства</th>
-          <th>Трудоёмкость</th>
-          <th class="calculated">Итог, баллы</th>
-          <th class="calculated">Место</th>
+          <th tuiTh>Тип производства</th>
+          <th tuiTh>Трудоёмкость</th>
+          <th tuiTh class="calculated">Итог, баллы</th>
+          <th tuiTh class="calculated">Место</th>
         </tr>
       </thead>
       <tbody>
         @for (family of rows(); track family.familyId) {
           <tr [class.highlight-row]="family.rank === 1">
-            <td>
+            <td tuiTd>
               <strong>{{ store.familyName(family.familyId) }}</strong>
               <small>{{ admission(family.admission) }}</small>
-              <a class="button" [routerLink]="['/metrics', family.familyId]">
+              <a
+                tuiButton
+                size="m"
+                appearance="secondary-grayscale"
+                class="button"
+                [routerLink]="['/metrics', family.familyId]"
+              >
                 {{
                   store.version()?.state === 'fixed'
                     ? 'Посмотреть показатели'
@@ -180,7 +209,7 @@
               </a>
             </td>
             @for (score of family.scores; track score.criterion) {
-              <td [title]="score.explanation">
+              <td tuiTd [title]="score.explanation">
                 @if (view() === 'scores') {
                   <strong>{{ score.score === null ? '—' : (score.score | decimal) }}</strong>
                   @if (omitted(score)) {
@@ -196,13 +225,16 @@
                 }
               </td>
             }
-            <td class="calculated">
+            <td tuiTd class="calculated">
               <button
+                tuiButton
+                size="m"
+                appearance="flat"
                 class="score-button"
                 [attr.aria-label]="
                   'Почему такой итог у потока ' + store.familyName(family.familyId)
                 "
-                (click)="explanations.set(family)"
+                (click)="showDetails(family)"
               >
                 {{ (family.isProvisional ? family.knownScoreSum : family.totalScore) | decimal }}
               </button>
@@ -211,17 +243,25 @@
                 <small>{{ family.calculatedCriterionCount }} из 6 оценок</small>
               }
             </td>
-            <td class="calculated">
+            <td tuiTd class="calculated">
               <span [class.rank-one]="family.rank === 1">{{ family.rank ?? '—' }}</span>
             </td>
           </tr>
         } @empty {
           <tr>
-            <td colspan="9">
+            <td tuiTd colspan="9">
               <div class="empty">
                 <h2>Пока нечего сравнивать</h2>
                 <p>Сначала объедините изделия с похожим порядком изготовления в группы.</p>
-                <a class="button primary" routerLink="/families">Создать группы продукции</a>
+                <a
+                  tuiButton
+                  size="m"
+                  appearance="primary"
+                  class="button primary"
+                  routerLink="/families"
+                >
+                  Создать группы продукции
+                </a>
               </div>
             </td>
           </tr>
@@ -244,46 +284,32 @@
   </details>
   <div class="page-actions">
     <a routerLink="/families">← К группам продукции</a>
-    <a class="button primary" routerLink="/selection">Далее: выбрать пилотный поток →</a>
+    <a tuiButton size="m" appearance="primary" class="button primary" routerLink="/selection">
+      Далее: выбрать пилотный поток →
+    </a>
   </div>
 }
-@if (explanations(); as family) {
-  <dialog
-    #scoreDialog
-    class="dialog"
-    aria-labelledby="scores-title"
-    (close)="explanations.set(null)"
-  >
-    <div class="dialog-heading">
-      <h2 id="scores-title">Как получился итоговый балл</h2>
-      <button
-        class="icon-button"
-        autofocus
-        aria-label="Закрыть объяснение"
-        (click)="closeDetails()"
-      >
-        ×
-      </button>
-    </div>
+<ng-template #scoreDialog>
+  @if (explanations(); as family) {
     <p>
       <strong>{{ store.familyName(family.familyId) }}</strong>
       · {{ family.isProvisional ? 'Пока известно: ' : 'Итого: '
       }}{{ (family.isProvisional ? family.knownScoreSum : family.totalScore) | decimal }} баллов
     </p>
     <div class="table-scroll">
-      <table>
+      <table tuiTable size="m">
         <thead>
           <tr>
-            <th>За что оценка</th>
-            <th>Баллы</th>
-            <th>Почему столько</th>
+            <th tuiTh>За что оценка</th>
+            <th tuiTh>Баллы</th>
+            <th tuiTh>Почему столько</th>
           </tr>
         </thead>
         <tbody>
           @for (score of family.scores; track score.criterion) {
             <tr>
-              <td>{{ criterionNames[score.criterion] }}</td>
-              <td>
+              <td tuiTd>{{ criterionNames[score.criterion] }}</td>
+              <td tuiTd>
                 {{
                   omitted(score)
                     ? 'Пропущено'
@@ -292,7 +318,7 @@
                       : (score.score | decimal)
                 }}
               </td>
-              <td>
+              <td tuiTd>
                 {{ score.explanation }}
                 <small>{{ score.evidence.source }}</small>
                 <pf-issues [issues]="score.issues" />
@@ -302,6 +328,8 @@
         </tbody>
       </table>
     </div>
-    <button class="primary" (click)="closeDetails()">Вернуться к таблице</button>
-  </dialog>
-}
+    <button tuiButton size="m" appearance="primary" class="primary" (click)="closeDetails()">
+      Вернуться к таблице
+    </button>
+  }
+</ng-template>

@@ -1,3 +1,7 @@
+import { TuiButton, TuiCheckbox, TuiDataList, TuiInput, TuiNotification } from '@taiga-ui/core';
+import { TuiTextarea, TuiSelect, TuiChevron } from '@taiga-ui/kit';
+import { ChoiceLabel } from './choice-label';
+import { TuiTable } from '@taiga-ui/addon-table';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AnalysisStore } from '../core/store';
@@ -10,10 +14,42 @@ import { ProductPaste, parseExcelProducts } from './excel-products';
 
 @Component({
   selector: 'pf-product-import',
-  imports: [FormsModule, EditForm, DecimalPipe],
+  imports: [
+    TuiButton,
+    TuiCheckbox,
+    TuiDataList,
+    TuiInput,
+    TuiNotification,
+    TuiTextarea,
+    TuiSelect,
+    TuiChevron,
+    ChoiceLabel,
+    TuiTable,
+    FormsModule,
+    EditForm,
+    DecimalPipe,
+  ],
   templateUrl: './product-import.html',
 })
 export class ProductImport {
+  readonly unitChoices = [
+    {
+      value: 'piece',
+      label: 'Штуки',
+    },
+    {
+      value: 'ton',
+      label: 'Тонны',
+    },
+    {
+      value: 'kg',
+      label: 'Килограммы',
+    },
+    {
+      value: 'm2',
+      label: 'Квадратные метры',
+    },
+  ] as const;
   readonly store = inject(AnalysisStore);
   private readonly changes = inject(UnsavedChanges);
   readonly open = signal(false);

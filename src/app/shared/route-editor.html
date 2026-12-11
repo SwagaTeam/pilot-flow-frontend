@@ -4,52 +4,76 @@
     указывайте в часах; 1,5 — это полтора часа.
   </p>
   <div class="table-scroll">
-    <table class="route-table">
+    <table tuiTable size="m" class="route-table">
       <thead>
         <tr>
-          <th class="row-number">№</th>
-          <th>Производственная операция</th>
-          <th>Где выполняется</th>
-          <th>Время, ч</th>
-          <th>Изменить порядок</th>
-          <th>Действие</th>
+          <th tuiTh class="row-number">№</th>
+          <th tuiTh>Производственная операция</th>
+          <th tuiTh>Где выполняется</th>
+          <th tuiTh>Время, ч</th>
+          <th tuiTh>Изменить порядок</th>
+          <th tuiTh>Действие</th>
         </tr>
       </thead>
       <tbody>
         @for (step of route().steps; track step.occurrenceId; let index = $index) {
           <tr>
-            <td class="row-number">{{ index + 1 }}</td>
-            <td>
-              <select
-                [(ngModel)]="step.operationId"
-                [ngModelOptions]="{ standalone: true }"
-                [attr.aria-label]="'Операция в строке ' + (index + 1)"
+            <td tuiTd class="row-number">{{ index + 1 }}</td>
+            <td tuiTd>
+              <tui-textfield
+                tuiChevron
+                tuiTextfieldSize="m"
+                [tuiTextfieldCleaner]="false"
+                [stringify]="operationChoices() | choiceLabel"
               >
-                @for (operation of operations(); track operation.id) {
-                  <option [value]="operation.id">{{ operation.data.name }}</option>
-                }
-              </select>
+                <input
+                  tuiSelect
+                  [disabled]="disabled()"
+                  [(ngModel)]="step.operationId"
+                  [ngModelOptions]="{ standalone: true }"
+                  [attr.aria-label]="'Операция в строке ' + (index + 1)"
+                  placeholder="Выберите значение"
+                />
+                <tui-data-list *tuiDropdown>
+                  @for (choice of operationChoices(); track $index) {
+                    <button tuiOption type="button" [value]="choice.value">
+                      {{ choice.label }}
+                    </button>
+                  }
+                </tui-data-list>
+              </tui-textfield>
             </td>
-            <td>
-              <input
-                [(ngModel)]="step.workplaceName"
-                [ngModelOptions]="{ standalone: true }"
-                [attr.aria-label]="'Рабочее место в строке ' + (index + 1)"
-              />
+            <td tuiTd>
+              <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                <input
+                  tuiInput
+                  [disabled]="disabled()"
+                  [(ngModel)]="step.workplaceName"
+                  [ngModelOptions]="{ standalone: true }"
+                  [attr.aria-label]="'Рабочее место в строке ' + (index + 1)"
+                />
+              </tui-textfield>
             </td>
-            <td>
-              <input
-                inputmode="decimal"
-                pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-                [(ngModel)]="step.durationHours"
-                (ngModelChange)="step.durationHours = $event || null"
-                [ngModelOptions]="{ standalone: true }"
-                [attr.aria-label]="'Длительность в часах в строке ' + (index + 1)"
-              />
+            <td tuiTd>
+              <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                <input
+                  tuiInput
+                  [disabled]="disabled()"
+                  inputmode="decimal"
+                  pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                  [(ngModel)]="step.durationHours"
+                  (ngModelChange)="step.durationHours = $event || null"
+                  [ngModelOptions]="{ standalone: true }"
+                  [attr.aria-label]="'Длительность в часах в строке ' + (index + 1)"
+                />
+              </tui-textfield>
             </td>
-            <td>
+            <td tuiTd>
               <div class="row-tools">
                 <button
+                  tuiButton
+                  size="m"
+                  appearance="secondary-grayscale"
                   type="button"
                   data-changes
                   class="button"
@@ -60,6 +84,9 @@
                   ↑
                 </button>
                 <button
+                  tuiButton
+                  size="m"
+                  appearance="secondary-grayscale"
                   type="button"
                   data-changes
                   class="button"
@@ -71,8 +98,11 @@
                 </button>
               </div>
             </td>
-            <td>
+            <td tuiTd>
               <button
+                tuiButton
+                size="s"
+                appearance="flat"
                 type="button"
                 data-changes
                 class="text-button"
@@ -85,8 +115,8 @@
             </td>
           </tr>
           <tr class="route-source">
-            <td></td>
-            <td colspan="5">
+            <td tuiTd></td>
+            <td tuiTd colspan="5">
               <pf-evidence-editor
                 [evidence]="step.evidence"
                 [title]="'Источник времени операции ' + (index + 1)"
@@ -95,7 +125,7 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="6">
+            <td tuiTd colspan="6">
               <div class="empty">
                 <h3>Добавьте первую операцию</h3>
                 <p>
@@ -110,6 +140,9 @@
     </table>
   </div>
   <button
+    tuiButton
+    size="m"
+    appearance="secondary-grayscale"
     type="button"
     data-changes
     class="button"
@@ -119,6 +152,8 @@
     Добавить следующую операцию
   </button>
   @if (!operations().length) {
-    <p class="callout warning">Сначала заполните «Список операций» в начале этого шага.</p>
+    <p tuiNotification size="m" appearance="warning" class="callout warning">
+      Сначала заполните «Список операций» в начале этого шага.
+    </p>
   }
 </fieldset>

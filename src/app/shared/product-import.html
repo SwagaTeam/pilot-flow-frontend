@@ -1,5 +1,12 @@
 @if (!open()) {
-  <button class="button" [disabled]="!store.writable()" (click)="open.set(true)">
+  <button
+    tuiButton
+    size="m"
+    appearance="secondary-grayscale"
+    class="button"
+    [disabled]="!store.writable()"
+    (click)="open.set(true)"
+  >
     Вставить таблицу из Excel
   </button>
 } @else {
@@ -21,16 +28,21 @@
     <form pfEditForm (ngSubmit)="check()">
       <label>
         Вставьте скопированные ячейки сюда
-        <textarea
-          name="table"
-          [(ngModel)]="text"
-          (ngModelChange)="preview.set(null)"
-          [disabled]="store.saving()"
-          placeholder="Здесь появятся строки из вашей таблицы"
-        ></textarea>
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <textarea
+            tuiTextarea
+            [minRows]="3"
+            name="table"
+            [(ngModel)]="text"
+            (ngModelChange)="preview.set(null)"
+            [disabled]="store.saving()"
+            placeholder="Здесь появятся строки из вашей таблицы"
+          ></textarea>
+        </tui-textfield>
       </label>
       <label class="check-label">
         <input
+          tuiCheckbox
           type="checkbox"
           name="header"
           [(ngModel)]="header"
@@ -42,44 +54,74 @@
       <div class="form-grid">
         <label>
           Единица измерения объёма для этих строк
-          <select name="unit" [(ngModel)]="unit" [disabled]="store.saving()">
-            <option value="piece">Штуки</option>
-            <option value="ton">Тонны</option>
-            <option value="kg">Килограммы</option>
-            <option value="m2">Квадратные метры</option>
-          </select>
+          <tui-textfield
+            tuiChevron
+            tuiTextfieldSize="m"
+            [tuiTextfieldCleaner]="false"
+            [stringify]="unitChoices | choiceLabel"
+          >
+            <input
+              tuiSelect
+              name="unit"
+              [(ngModel)]="unit"
+              [disabled]="store.saving()"
+              placeholder="Выберите значение"
+            />
+            <tui-data-list *tuiDropdown>
+              @for (choice of unitChoices; track $index) {
+                <button tuiOption type="button" [value]="choice.value">{{ choice.label }}</button>
+              }
+            </tui-data-list>
+          </tui-textfield>
         </label>
         <label>
           Источник финансовых данных
-          <input
-            name="source"
-            [(ngModel)]="source"
-            maxlength="2000"
-            placeholder="Например: отчёт по продажам за год"
-            [disabled]="store.saving()"
-          />
+          <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+            <input
+              tuiInput
+              name="source"
+              [(ngModel)]="source"
+              maxlength="2000"
+              placeholder="Например: отчёт по продажам за год"
+              [disabled]="store.saving()"
+            />
+          </tui-textfield>
           <small>Финансовый период берём с листа «О предприятии».</small>
         </label>
       </div>
       <div class="toolbar">
-        <button class="button" [disabled]="!text.trim() || store.saving()">
+        <button
+          tuiButton
+          size="m"
+          appearance="secondary-grayscale"
+          class="button"
+          [disabled]="!text.trim() || store.saving()"
+        >
           Показать таблицу для проверки
         </button>
-        <button type="button" class="text-button" [disabled]="store.saving()" (click)="close()">
+        <button
+          tuiButton
+          size="s"
+          appearance="flat"
+          type="button"
+          class="text-button"
+          [disabled]="store.saving()"
+          (click)="close()"
+        >
           Закрыть без добавления
         </button>
       </div>
     </form>
     @if (preview(); as preview) {
       @if (uncertain()) {
-        <div class="callout warning" role="alert">
+        <div tuiNotification size="m" appearance="warning" class="callout warning" role="alert">
           <strong>Не удалось подтвердить добавление последней отправленной строки</strong>
           <p>
             Проверьте таблицу продукции ниже: сервер мог сохранить эту строку до обрыва связи.
             Уберите уже добавленные позиции из поля вставки и заново проверьте оставшиеся строки.
           </p>
           <label class="check-label">
-            <input type="checkbox" [(ngModel)]="reviewed" />
+            <input tuiCheckbox type="checkbox" [(ngModel)]="reviewed" />
             Я проверил таблицу. Остались только строки, которых ещё нет в анализе.
           </label>
         </div>
@@ -95,26 +137,26 @@
       @if (preview.rows.length) {
         <h3>Строк к добавлению: {{ preview.rows.length }}. Проверьте числа.</h3>
         <div class="table-scroll">
-          <table>
+          <table tuiTable size="m">
             <thead>
               <tr>
-                <th>Название</th>
-                <th>Выручка, руб.</th>
-                <th>Сырьё, руб.</th>
-                <th>Объём</th>
-                <th>Срок, дней</th>
-                <th>В плане</th>
+                <th tuiTh>Название</th>
+                <th tuiTh>Выручка, руб.</th>
+                <th tuiTh>Сырьё, руб.</th>
+                <th tuiTh>Объём</th>
+                <th tuiTh>Срок, дней</th>
+                <th tuiTh>В плане</th>
               </tr>
             </thead>
             <tbody>
               @for (row of preview.rows; track $index) {
                 <tr>
-                  <td>{{ row.name }}</td>
-                  <td class="number">{{ row.revenue | decimal }}</td>
-                  <td class="number">{{ row.rawMaterialCost | decimal }}</td>
-                  <td class="number">{{ row.salesVolume | decimal }}</td>
-                  <td>{{ row.calendarDurationDays | decimal }}</td>
-                  <td>
+                  <td tuiTd>{{ row.name }}</td>
+                  <td tuiTd class="number">{{ row.revenue | decimal }}</td>
+                  <td tuiTd class="number">{{ row.rawMaterialCost | decimal }}</td>
+                  <td tuiTd class="number">{{ row.salesVolume | decimal }}</td>
+                  <td tuiTd>{{ row.calendarDurationDays | decimal }}</td>
+                  <td tuiTd>
                     {{
                       row.inProductionPlan === null
                         ? 'Нет данных'
@@ -129,6 +171,9 @@
           </table>
         </div>
         <button
+          tuiButton
+          size="m"
+          appearance="primary"
           class="button primary"
           [disabled]="preview.errors.length > 0 || !store.writable() || (uncertain() && !reviewed)"
           (click)="save()"

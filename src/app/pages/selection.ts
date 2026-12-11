@@ -1,3 +1,6 @@
+import { TuiTable } from '@taiga-ui/addon-table';
+import { TuiRadio, TuiInput, TuiButton, TuiNotification } from '@taiga-ui/core';
+import { TuiTextarea } from '@taiga-ui/kit';
 import { EditForm } from '../shared/edit-form';
 import { EvidenceEditor } from '../shared/evidence-editor';
 import { Component, inject } from '@angular/core';
@@ -11,7 +14,21 @@ import { DecimalPipe } from '../shared/format';
 
 @Component({
   selector: 'pf-selection',
-  imports: [EditForm, EvidenceEditor, FormsModule, RouterLink, PageHeading, Issues, DecimalPipe],
+  imports: [
+    TuiTable,
+    TuiRadio,
+    TuiInput,
+    TuiButton,
+    TuiNotification,
+    TuiTextarea,
+    EditForm,
+    EvidenceEditor,
+    FormsModule,
+    RouterLink,
+    PageHeading,
+    Issues,
+    DecimalPipe,
+  ],
   templateUrl: './selection.html',
 })
 export class SelectionPage {

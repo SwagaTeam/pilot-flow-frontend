@@ -1,21 +1,36 @@
+import { TuiNotification, TuiButton, TuiDialogService } from '@taiga-ui/core';
+import { TuiTable } from '@taiga-ui/addon-table';
+import { TuiBadge, TuiTabs } from '@taiga-ui/kit';
 import {
   Component,
   computed,
   inject,
   signal,
   viewChild,
-  ElementRef,
-  afterRenderEffect,
+  TemplateRef,
+  DestroyRef,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AnalysisStore } from '../core/store';
 import { CriterionScore, FamilyEvaluation } from '../core/models';
 import { DecimalPipe, criterionNames, formatDecimal } from '../shared/format';
 import { PageHeading, Issues } from '../shared/ui';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'pf-evaluation',
-  imports: [RouterLink, DecimalPipe, PageHeading, Issues],
+  imports: [
+    TuiNotification,
+    TuiButton,
+    TuiTable,
+    TuiBadge,
+    TuiTabs,
+    RouterLink,
+    DecimalPipe,
+    PageHeading,
+    Issues,
+  ],
   templateUrl: './evaluation.html',
 })
 export class EvaluationPage {
@@ -23,7 +38,10 @@ export class EvaluationPage {
   readonly kind = inject(ActivatedRoute).snapshot.data['kind'] as
     'admission' | 'comparison' | 'validation';
   readonly explanations = signal<FamilyEvaluation | null>(null);
-  readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('scoreDialog');
+  readonly dialog = viewChild.required<TemplateRef<unknown>>('scoreDialog');
+  private readonly dialogs = inject(TuiDialogService);
+  private readonly destroyRef = inject(DestroyRef);
+  private explanationDialog?: Subscription;
   readonly criterionNames = criterionNames;
   readonly view = signal<'data' | 'scores'>('data');
   readonly rows = computed(() =>
@@ -86,16 +104,20 @@ export class EvaluationPage {
       .replace('kg', 'кг');
   }
 
-  constructor() {
-    afterRenderEffect(() => {
-      const dialog = this.dialog()?.nativeElement;
-      if (dialog && !dialog.open) dialog.showModal();
-    });
+  closeDetails(): void {
+    this.explanationDialog?.unsubscribe();
+    this.explanations.set(null);
   }
 
-  closeDetails(): void {
-    this.dialog()?.nativeElement.close();
-    this.explanations.set(null);
+  showDetails(family: FamilyEvaluation): void {
+    this.explanations.set(family);
+    this.explanationDialog = this.dialogs
+      .open(this.dialog(), {
+        label: 'Как получился итоговый балл',
+        size: 'l',
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ complete: () => this.explanations.set(null) });
   }
 
   admission(value: FamilyEvaluation['admission']): string {

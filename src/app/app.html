@@ -1,181 +1,201 @@
-@if (url().startsWith('/login')) {
-  <router-outlet />
-} @else {
-  <a href="#content" class="skip-link">К содержимому</a>
-  <header class="app-header">
-    <button
-      class="menu-toggle"
-      aria-label="Открыть шаги работы"
-      [attr.aria-expanded]="menuOpen()"
-      (click)="menuOpen.set(!menuOpen())"
-    >
-      ☰
-    </button>
-    <a class="brand" routerLink="/preparation">
-      <span class="brand-symbol" aria-hidden="true">П</span>
-      Пилотный поток
-    </a>
-    <div class="breadcrumb">
-      <strong>
-        {{ store.version()?.data?.enterpriseName || 'Выбор потока для пилотного проекта' }}
-      </strong>
-      @if (store.version()) {
-        <small>
-          {{ store.version()?.data?.title }} · Версия {{ store.version()?.versionNumber }}
-        </small>
-      }
-    </div>
-    <a class="button environment" routerLink="/connection">Мои анализы</a>
-  </header>
-  <div class="app-layout">
-    <aside class="sidebar" [class.open]="menuOpen()">
-      <p class="sidebar-title">ПОРЯДОК РАБОТЫ</p>
-      <nav aria-label="Шесть шагов выбора потока">
-        @for (item of steps; track item.number) {
-          <a
-            class="step-link"
-            [routerLink]="item.path"
-            [class.active]="step()?.number === item.number"
-            [attr.aria-current]="step()?.number === item.number ? 'step' : null"
-          >
-            <span class="step-number">{{ item.number }}</span>
-            <span>
-              <strong>{{ item.title }}</strong>
-              <small>{{ stepStatus(item.number) || item.description }}</small>
-            </span>
+<tui-root>
+  @if (url().startsWith('/login')) {
+    <router-outlet />
+  } @else {
+    <a href="#content" class="skip-link">К содержимому</a>
+    <div class="app-shell">
+      <aside
+        class="sidebar"
+        [tuiNavigationAside]="true"
+        [attr.tuiTheme]="'light'"
+        [class.open]="menuOpen()"
+      >
+        <header>
+          <a class="brand" routerLink="/connection">
+            <svg class="brand-logo" viewBox="-6 -2 166 44" aria-hidden="true">
+              <path fill="#0083c9" d="M 16,4 L 0,20 L 16,36 H 24 L 8,20 L 24,4 Z" />
+              <rect fill="#0083c9" x="28" y="4" width="6" height="32" rx="1" />
+              <path fill="#0083c9" d="M 38,4 L 54,20 L 38,36 H 46 L 62,20 L 46,4 Z" />
+              <path fill="#0083c9" d="M 68,4 H 74 V 26 H 84 V 4 H 90 V 32 H 94 V 36 H 88 V 32 H 68 Z" />
+              <path fill="#0083c9" d="M 98,4 H 104 V 32 H 98 Z M 102,15 L 113,4 H 120 L 107,18 L 121,32 H 113 L 102,21 Z" />
+              <path fill="#e8335d" d="M 124,4 L 140,20 L 124,36 H 132 L 148,20 L 132,4 Z" />
+            </svg>
+            <span class="brand-name">Пилотный поток</span>
           </a>
-        }
-      </nav>
-      <div class="sidebar-note">
-        <strong>Как в рабочей книге</strong>
-        <p>Заполняйте листы по порядку. К любому листу можно вернуться.</p>
-      </div>
-      <div class="sidebar-bottom">
-        <small>Учётная запись</small>
-        <strong>
-          {{
-            store.identity()?.displayName ||
-              (session.authenticated() ? 'Вход выполнен' : 'Сессия завершена')
-          }}
-        </strong>
-        <a routerLink="/connection">Открыть другой анализ</a>
-      </div>
-    </aside>
-    <main id="content" class="content" tabindex="-1">
-      @if (store.version() && step(); as current) {
-        <div class="workbook-bar">
-          <span>
-            Лист
-            <strong>{{ current.number }} из 6</strong>
-          </span>
-          <span class="save-state" [class.pending]="changes.dirty()" role="status">
-            @if (store.saving()) {
-              Сохраняем изменения…
-            } @else if (changes.dirty()) {
-              Есть несохранённые изменения
-            } @else if (store.version()?.state === 'fixed') {
-              Решение сохранено · только просмотр
-            } @else {
-              Сохранено
-              @if (store.version()?.updatedAt) {
-                в {{ store.version()?.updatedAt | date: 'HH:mm' }}
-              }
-            }
-          </span>
-        </div>
-        @if (current.sections.length) {
-          <nav class="sheet-tabs" aria-label="Разделы текущего шага">
-            @for (section of current.sections; track section.path) {
+        </header>
+        <nav class="primary-nav" aria-label="Рабочее пространство">
+          <a tuiAsideItem iconStart="@tui.folders" routerLink="/connection">Мои анализы</a>
+        </nav>
+        <div>
+          <p class="sidebar-title">Подготовка анализа</p>
+          <nav class="analysis-nav" aria-label="Шесть шагов выбора потока">
+            @for (item of steps; track item.number) {
               <a
-                [routerLink]="section.path"
-                [class.active]="activeSection(section.path)"
-                [attr.aria-current]="activeSection(section.path) ? 'page' : null"
+                class="step-link"
+                [routerLink]="store.version() ? item.path : '/connection'"
+                [class.active]="step()?.number === item.number"
+                [attr.aria-current]="step()?.number === item.number ? 'step' : null"
               >
-                {{ section.label }}
+                <span class="step-number">{{ item.number }}</span>
+                <span>
+                  <strong>{{ item.title }}</strong>
+                  @if (store.version() && step()?.number === item.number) {
+                    <small>{{ stepStatus(item.number) }}</small>
+                  }
+                </span>
               </a>
             }
           </nav>
-        }
-      }
-      <div class="content-body">
-        @if (session.problem()) {
-          <div class="callout" role="status">
-            {{ session.problem() }}
-            @if (!session.authenticated()) {
-              <a routerLink="/login" [queryParams]="{ returnUrl: url() }">Войти снова</a>
-            }
-          </div>
-        }
-        @if (store.error(); as error) {
-          <div class="error-panel" role="alert">
-            <strong>{{ error.message }}</strong>
-            <pf-issues [issues]="error.issues" />
-            @if (error.traceId) {
-              <details>
-                <summary>Сведения для технической поддержки</summary>
-                <small>Код: {{ error.code }} · запрос {{ error.traceId }}</small>
-              </details>
-            }
-            <div class="inline-action">
-              @if (store.version()) {
-                <button class="button" (click)="reloadSaved()" [disabled]="store.busy()">
-                  Загрузить сохранённые данные
-                </button>
-              }
-              <a routerLink="/connection">Вернуться к моим анализам</a>
-              <button class="text-button" (click)="store.error.set(null)">Закрыть сообщение</button>
+        </div>
+        <footer class="sidebar-bottom">
+          <a tuiAsideItem iconStart="@tui.book-open" routerLink="/rules">Методика расчёта</a>
+          <div class="account">
+            <tui-icon icon="@tui.circle-user-round" />
+            <div>
+              <small>Учётная запись</small>
+              <strong>
+                {{
+                  store.identity()?.displayName ||
+                    (session.authenticated() ? 'Вход выполнен' : 'Сессия завершена')
+                }}
+              </strong>
             </div>
           </div>
-        }
-        @if (store.notice()) {
-          <div class="callout success" role="status">{{ store.notice() }}</div>
-        }
-        @if (store.version()?.state === 'fixed' && !url().startsWith('/connection')) {
-          <div class="callout">
-            <strong>Вы просматриваете принятое решение.</strong>
-            <p>
-              Чтобы изменить данные, откройте «Протокол и печать» и создайте новый черновик. Этот
-              комплект останется сохранённым.
-            </p>
-            <a routerLink="/documents">К сохранённым документам →</a>
+        </footer>
+      </aside>
+      <div class="workspace">
+        <header class="app-header">
+          <div class="breadcrumb">
+            <button
+              tuiIconButton
+              appearance="flat"
+              size="s"
+              class="menu-toggle"
+              iconStart="@tui.menu"
+              aria-label="Открыть шаги работы"
+              [attr.aria-expanded]="menuOpen()"
+              (click)="menuOpen.set(!menuOpen())"
+            ></button>
+            <a routerLink="/connection">Анализы</a>
+            <tui-icon icon="@tui.chevron-right" />
+            <strong>{{ store.version()?.data?.enterpriseName || 'Выбор пилотного потока' }}</strong>
           </div>
-        }
-        @if (url().startsWith('/connection') || store.version()) {
-          <router-outlet />
-        } @else if (store.busy()) {
-          <div class="loading" role="status">
-            <span class="spinner"></span>
-            <h1>Открываем ваш анализ</h1>
-            <p>Загружаем сохранённые таблицы и результаты…</p>
+          @if (store.version(); as version) {
+            <div class="header-status">
+              <span class="save-state" [class.pending]="changes.dirty()" role="status">
+                @if (store.saving()) {
+                  Сохраняем…
+                } @else if (changes.dirty()) {
+                  Есть изменения
+                } @else if (version.state === 'fixed') {
+                  Только просмотр
+                } @else {
+                  Сохранено
+                  @if (version.updatedAt) {
+                    в {{ version.updatedAt | date: 'HH:mm' }}
+                  }
+                }
+              </span>
+              <span tuiBadge appearance="neutral" size="s">Версия {{ version.versionNumber }}</span>
+            </div>
+          }
+        </header>
+        <main id="content" class="content" tabindex="-1">
+          @if (store.version() && step(); as current) {
+            @if (current.sections.length) {
+              <tui-tabs class="sheet-tabs" [activeItemIndex]="sectionIndex()">
+                @for (section of current.sections; track section.path) {
+                  <a
+                    tuiTab
+                    [routerLink]="section.path"
+                    routerLinkActive="active"
+                    [attr.aria-current]="activeSection(section.path) ? 'page' : null"
+                  >
+                    {{ section.label }}
+                  </a>
+                }
+              </tui-tabs>
+            }
+          }
+          <div class="content-body">
+            @if (session.problem()) {
+              <div tuiNotification appearance="warning" size="m" class="callout">
+                <div>
+                  {{ session.problem() }}
+                  @if (!session.authenticated()) {
+                    <a routerLink="/login" [queryParams]="{ returnUrl: url() }">Войти снова</a>
+                  }
+                </div>
+              </div>
+            }
+            @if (store.error(); as error) {
+              <div tuiNotification appearance="negative" size="m" class="error-panel">
+                <div>
+                  <strong>{{ error.message }}</strong>
+                  <pf-issues [issues]="error.issues" />
+                  @if (error.traceId) {
+                    <details>
+                      <summary>Сведения для технической поддержки</summary>
+                      <small>Код: {{ error.code }} · запрос {{ error.traceId }}</small>
+                    </details>
+                  }
+                  <div class="inline-action">
+                    @if (store.version()) {
+                      <button
+                        tuiButton
+                        appearance="secondary-grayscale"
+                        size="s"
+                        (click)="reloadSaved()"
+                        [disabled]="store.busy()"
+                      >
+                        Загрузить сохранённые данные
+                      </button>
+                    }
+                    <a routerLink="/connection">Мои анализы</a>
+                    <button tuiButton appearance="flat" size="s" (click)="store.error.set(null)">
+                      Закрыть сообщение
+                    </button>
+                  </div>
+                </div>
+              </div>
+            }
+            @if (store.notice()) {
+              <div tuiNotification appearance="positive" size="m" class="callout">
+                {{ store.notice() }}
+              </div>
+            }
+            @if (store.version()?.state === 'fixed' && !url().startsWith('/connection')) {
+              <div tuiNotification appearance="info" size="m" class="callout">
+                <div>
+                  <strong>Принятое решение · только просмотр</strong>
+                  <p>Для изменений создайте новый черновик. Этот комплект останется сохранённым.</p>
+                  <a routerLink="/documents">Открыть сохранённые документы</a>
+                </div>
+              </div>
+            }
+            @if (url().startsWith('/connection') || store.version()) {
+              <router-outlet />
+            } @else if (store.busy()) {
+              <div class="loading" role="status">
+                <tui-loader size="m" />
+                <h1>Открываем ваш анализ</h1>
+                <p>Загружаем сохранённые таблицы и результаты.</p>
+              </div>
+            } @else if (!store.error()) {
+              <div class="empty">
+                <tui-icon icon="@tui.folder-open" />
+                <h1>Откройте анализ предприятия</h1>
+                <p>Выберите сохранённую работу или начните новую.</p>
+                <a tuiButton size="m" routerLink="/connection">Открыть мои анализы</a>
+              </div>
+            }
           </div>
-        } @else if (!store.error()) {
-          <div class="empty">
-            <h1>Откройте анализ предприятия</h1>
-            <p>Выберите сохранённую работу или начните новую.</p>
-            <a routerLink="/connection" class="button primary">Открыть мои анализы</a>
-          </div>
-        }
+          <footer class="app-footer">
+            <span>Пилотный поток · МР-11-2026</span>
+            <a routerLink="/rules">Правила расчёта и пояснения</a>
+          </footer>
+        </main>
       </div>
-      <footer class="app-footer">
-        <span>Выбор производственного потока для пилотного проекта</span>
-        <a routerLink="/rules">Методика и пояснения к оценке</a>
-      </footer>
-    </main>
-  </div>
-}
-<dialog
-  #leaveDialog
-  class="dialog leave-dialog"
-  aria-labelledby="leave-title"
-  (cancel)="$event.preventDefault(); changes.choose(false)"
->
-  <h2 id="leave-title">Сохраните изменения перед переходом</h2>
-  <p>
-    На этом листе есть новые данные. Останьтесь и завершите их сохранение. Если уйти сейчас,
-    введённые изменения пропадут.
-  </p>
-  <div class="dialog-actions">
-    <button class="button primary" (click)="changes.choose(false)">Остаться на листе</button>
-    <button class="text-button" (click)="changes.choose(true)">Уйти без сохранения</button>
-  </div>
-</dialog>
+    </div>
+  }
+</tui-root>

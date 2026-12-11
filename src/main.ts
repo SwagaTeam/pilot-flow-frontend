@@ -1,5 +1,7 @@
 import { inject, provideAppInitializer } from '@angular/core';
 import { AuthSession } from './app/core/session';
+import { provideTaiga } from '@taiga-ui/core';
+import { TUI_DEFAULT_LANGUAGE, TUI_RUSSIAN_LANGUAGE } from '@taiga-ui/i18n';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter, RouteReuseStrategy, withInMemoryScrolling } from '@angular/router';
@@ -14,6 +16,8 @@ async function start(): Promise<void> {
   const config = { ...defaultConfig, ...(await response.json()) };
   await bootstrapApplication(App, {
     providers: [
+      provideTaiga({ mode: 'light', scrollbars: 'native' }),
+      { provide: TUI_DEFAULT_LANGUAGE, useValue: TUI_RUSSIAN_LANGUAGE },
       provideHttpClient(),
       provideAppInitializer(() => inject(AuthSession).initialize()),
       { provide: APP_CONFIG, useValue: config },

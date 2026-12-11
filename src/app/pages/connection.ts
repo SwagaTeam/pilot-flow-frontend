@@ -1,3 +1,6 @@
+import { TuiButton, TuiInput } from '@taiga-ui/core';
+import { TuiButtonLoading, TuiBadge } from '@taiga-ui/kit';
+import { TuiTable } from '@taiga-ui/addon-table';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
@@ -9,7 +12,16 @@ import { PageHeading } from '../shared/ui';
 
 @Component({
   selector: 'pf-connection',
-  imports: [FormsModule, DatePipe, PageHeading],
+  imports: [
+    TuiButton,
+    TuiInput,
+    TuiButtonLoading,
+    TuiBadge,
+    TuiTable,
+    FormsModule,
+    DatePipe,
+    PageHeading,
+  ],
   templateUrl: './connection.html',
 })
 export class ConnectionPage {
@@ -22,6 +34,7 @@ export class ConnectionPage {
   readonly versions = signal<Version[]>([]);
   readonly selectedAnalysis = signal<Analysis | null>(null);
   readonly busy = signal(false);
+  readonly creating = signal(false);
 
   constructor() {
     if (this.session.authenticated()) void this.load();

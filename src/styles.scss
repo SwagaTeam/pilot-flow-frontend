@@ -1,5 +1,5 @@
-@use './styles/base';
-@use './styles/layout';
-@use './styles/components';
-@use './styles/responsive';
-@use './styles/workbook';
+@use './styles/theme';
+@use './styles/shell';
+@use './styles/controls';
+@use './styles/sheets';
+@use './styles/adaptive';

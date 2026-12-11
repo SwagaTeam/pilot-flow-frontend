@@ -1,3 +1,6 @@
+import { TuiCheckbox, TuiInput, TuiDataList, TuiNotification, TuiButton } from '@taiga-ui/core';
+import { TuiTextarea, TuiSelect, TuiChevron } from '@taiga-ui/kit';
+import { ChoiceLabel } from '../shared/choice-label';
 import { DecimalInput } from '../shared/decimal-input';
 import { EditForm } from '../shared/edit-form';
 import { EvidenceEditor } from '../shared/evidence-editor';
@@ -21,6 +24,15 @@ const evidenceKeys = {
 @Component({
   selector: 'pf-metrics',
   imports: [
+    TuiCheckbox,
+    TuiInput,
+    TuiDataList,
+    TuiNotification,
+    TuiButton,
+    TuiTextarea,
+    TuiSelect,
+    TuiChevron,
+    ChoiceLabel,
     DecimalInput,
     EditForm,
     EvidenceEditor,
@@ -33,6 +45,48 @@ const evidenceKeys = {
   templateUrl: './metrics.html',
 })
 export class MetricsPage {
+  readonly loadModes = [
+    {
+      value: 'manual',
+      label: 'Процент уже известен',
+    },
+    {
+      value: 'calculated',
+      label: 'Посчитать из факта и мощности',
+    },
+  ] as const;
+  readonly productionTypes = [
+    {
+      value: null,
+      label: 'Выберите тип',
+    },
+    {
+      value: 'largeSeries',
+      label: 'Крупносерийное — большие повторяющиеся партии',
+    },
+    {
+      value: 'mediumSeries',
+      label: 'Среднесерийное — повторяющиеся партии',
+    },
+    {
+      value: 'smallSeries',
+      label: 'Мелкосерийное — небольшие партии',
+    },
+    {
+      value: 'project',
+      label: 'Проектное — отдельные заказы',
+    },
+  ] as const;
+  readonly laborModes = [
+    {
+      value: 'manual',
+      label: 'Часы на единицу уже известны',
+    },
+    {
+      value: 'calculated',
+      label: 'Посчитать из часов и выпуска',
+    },
+  ] as const;
   readonly store = inject(AnalysisStore);
   private readonly router = inject(Router);
   readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;

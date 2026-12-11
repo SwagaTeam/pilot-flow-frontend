@@ -1,3 +1,4 @@
+import { TuiInput } from '@taiga-ui/core';
 import { Component, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
@@ -5,7 +6,7 @@ import { Evidence } from '../core/models';
 
 @Component({
   selector: 'pf-evidence-editor',
-  imports: [FormsModule, DatePipe],
+  imports: [TuiInput, FormsModule, DatePipe],
   templateUrl: './evidence-editor.html',
 })
 export class EvidenceEditor {

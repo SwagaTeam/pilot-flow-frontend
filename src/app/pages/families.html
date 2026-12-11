@@ -8,27 +8,36 @@
     <fieldset [disabled]="!store.writable()">
       <label>
         Название группы продукции
-        <input name="name" required maxlength="300" [(ngModel)]="draft.name" />
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <input
+            tuiInput
+            [disabled]="!store.writable()"
+            name="name"
+            required
+            maxlength="300"
+            [(ngModel)]="draft.name"
+          />
+        </tui-textfield>
       </label>
       @if (family) {
         <h2>Изделия в этой группе</h2>
         <div class="table-scroll">
-          <table>
+          <table tuiTable size="m">
             <thead>
               <tr>
-                <th>Номенклатура</th>
-                <th>План мероприятий</th>
-                <th>Календарные дни</th>
-                <th></th>
+                <th tuiTh>Номенклатура</th>
+                <th tuiTh>План мероприятий</th>
+                <th tuiTh>Календарные дни</th>
+                <th tuiTh></th>
               </tr>
             </thead>
             <tbody>
               @for (productId of family.productIds; track productId) {
                 <tr>
-                  <td>{{ store.productName(productId) }}</td>
-                  <td>См. исходные данные</td>
-                  <td><a [routerLink]="['/products', productId]">Открыть данные</a></td>
-                  <td><a [routerLink]="['/assignments', productId]">Выбрать группу</a></td>
+                  <td tuiTd>{{ store.productName(productId) }}</td>
+                  <td tuiTd>См. исходные данные</td>
+                  <td tuiTd><a [routerLink]="['/products', productId]">Открыть данные</a></td>
+                  <td tuiTd><a [routerLink]="['/assignments', productId]">Выбрать группу</a></td>
                 </tr>
               }
             </tbody>
@@ -38,19 +47,49 @@
       <div class="form-grid section">
         <label>
           Начало потока
-          <input name="start" [(ngModel)]="draft.startBoundary" />
+          <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+            <input
+              tuiInput
+              [disabled]="!store.writable()"
+              name="start"
+              [(ngModel)]="draft.startBoundary"
+            />
+          </tui-textfield>
         </label>
         <label>
           Окончание потока
-          <input name="end" [(ngModel)]="draft.endBoundary" />
+          <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+            <input
+              tuiInput
+              [disabled]="!store.writable()"
+              name="end"
+              [(ngModel)]="draft.endBoundary"
+            />
+          </tui-textfield>
         </label>
         <label class="span-2">
           Основание объединения или разделения
-          <textarea name="reason" rows="3" [(ngModel)]="draft.compositionReason"></textarea>
+          <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+            <textarea
+              tuiTextarea
+              [minRows]="3"
+              [disabled]="!store.writable()"
+              name="reason"
+              rows="3"
+              [(ngModel)]="draft.compositionReason"
+            ></textarea>
+          </tui-textfield>
         </label>
         <label class="span-2">
           Источник подтверждения
-          <input name="source" [(ngModel)]="draft.confirmationEvidence.source" />
+          <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+            <input
+              tuiInput
+              [disabled]="!store.writable()"
+              name="source"
+              [(ngModel)]="draft.confirmationEvidence.source"
+            />
+          </tui-textfield>
         </label>
       </div>
       <h2>Порядок изготовления группы</h2>
@@ -59,7 +98,7 @@
         [operations]="store.operations()"
         [disabled]="!store.writable()"
       />
-      <div class="callout">
+      <div tuiNotification size="m" appearance="info" class="callout">
         <strong>Состав и границы потока проверяются вместе</strong>
         <p>
           Продукция входит только в одно семейство. После изменения состава подтверждение и
@@ -68,10 +107,11 @@
       </div>
       <label class="check-label">
         <input
+          tuiCheckbox
           type="checkbox"
           name="confirmed"
           [(ngModel)]="draft.confirmed"
-          [disabled]="id === 'new'"
+          [disabled]="!store.writable() || id === 'new'"
         />
         Состав, маршрут и границы семейства подтверждены
       </label>
@@ -83,7 +123,13 @@
       <pf-evidence-editor [evidence]="draft.confirmationEvidence" title="Группы продукцииа" />
       <div class="page-actions">
         <a class="text-button" routerLink="/families">Отмена</a>
-        <button class="primary" [disabled]="!store.writable() || !loaded() || form.invalid">
+        <button
+          tuiButton
+          size="m"
+          appearance="primary"
+          class="primary"
+          [disabled]="!store.writable() || !loaded() || form.invalid"
+        >
           {{ id === 'new' ? 'Создать группу продукции' : 'Сохранить и пересчитать' }}
         </button>
       </div>
@@ -94,10 +140,13 @@
       <summary>Удаление семейства</summary>
       <p>Перед удалением снимите назначение всей продукции.</p>
       <label class="check-label">
-        <input type="checkbox" [(ngModel)]="confirmDelete" />
+        <input tuiCheckbox type="checkbox" [(ngModel)]="confirmDelete" />
         Подтверждаю удаление семейства
       </label>
       <button
+        tuiButton
+        size="m"
+        appearance="secondary-grayscale"
         class="button"
         [disabled]="!confirmDelete || !loaded() || !store.writable()"
         (click)="remove()"
@@ -111,7 +160,7 @@
     title="Группы продукции"
     subtitle="Объедините продукцию с одинаковым маршрутом и подтвердите границы каждого потока."
   />
-  <div class="callout">
+  <div tuiNotification size="m" appearance="info" class="callout">
     <strong>Каждая группа продукции — отдельный поток для сравнения</strong>
     <p>
       Объединяйте изделия с похожим порядком изготовления. Затем укажите начало и конец потока,
@@ -119,30 +168,39 @@
     </p>
   </div>
   <div class="table-scroll">
-    <table>
+    <table tuiTable size="m">
       <thead>
         <tr>
-          <th>Группа и порядок изготовления</th>
-          <th>Продукция</th>
-          <th>Выручка, руб.</th>
-          <th>Разница циклов</th>
-          <th>Состояние</th>
+          <th tuiTh>Группа и порядок изготовления</th>
+          <th tuiTh>Продукция</th>
+          <th tuiTh>Выручка, руб.</th>
+          <th tuiTh>Разница циклов</th>
+          <th tuiTh>Состояние</th>
         </tr>
       </thead>
       <tbody>
         @for (family of store.families(); track family.id) {
           <tr>
-            <td>
+            <td tuiTd>
               <a class="row-link" [routerLink]="['/families', family.id]">
                 {{ family.data.name }}
                 <small>{{ routeNames(family) }}</small>
               </a>
             </td>
-            <td>{{ family.productIds.length }} поз.</td>
-            <td>{{ evaluation(family.id)?.revenue | decimal }}</td>
-            <td>{{ cycle(family.id)?.cycleDifferencePercent | decimal }} %</td>
-            <td>
+            <td tuiTd>{{ family.productIds.length }} поз.</td>
+            <td tuiTd>{{ evaluation(family.id)?.revenue | decimal }}</td>
+            <td tuiTd>{{ cycle(family.id)?.cycleDifferencePercent | decimal }} %</td>
+            <td tuiTd>
               <span
+                tuiBadge
+                size="s"
+                [appearance]="
+                  family.data.confirmed
+                    ? 'positive'
+                    : !family.data.confirmed
+                      ? 'warning'
+                      : 'neutral'
+                "
                 class="badge"
                 [class.good]="family.data.confirmed"
                 [class.caution]="!family.data.confirmed"
@@ -153,17 +211,19 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="5">Группы продукции ещё не созданы.</td>
+            <td tuiTd colspan="5">Группы продукции ещё не созданы.</td>
           </tr>
         }
       </tbody>
     </table>
   </div>
-  <a class="button" routerLink="/families/new">Создать группу продукции</a>
+  <a tuiButton size="m" appearance="secondary-grayscale" class="button" routerLink="/families/new">
+    Создать группу продукции
+  </a>
   <details>
     <summary>Предложения группировки по маршрутам</summary>
     @for (group of suggestions()?.groups; track $index) {
-      <div class="callout">
+      <div tuiNotification size="m" appearance="info" class="callout">
         <strong>Можно объединить в одну группу</strong>
         @for (productId of group.productIds; track productId) {
           <p>{{ store.productName(productId) }}</p>
@@ -180,20 +240,20 @@
   </details>
   <h2>Распределение изделий по группам</h2>
   <div class="table-scroll">
-    <table>
+    <table tuiTable size="m">
       <thead>
         <tr>
-          <th>Продукция</th>
-          <th>Группа продукции</th>
-          <th></th>
+          <th tuiTh>Продукция</th>
+          <th tuiTh>Группа продукции</th>
+          <th tuiTh></th>
         </tr>
       </thead>
       <tbody>
         @for (product of store.products(); track product.id) {
           <tr>
-            <td>{{ product.data.name }}</td>
-            <td>{{ store.familyOf(product.id)?.data?.name || 'Не назначено' }}</td>
-            <td><a [routerLink]="['/assignments', product.id]">Выбрать группу</a></td>
+            <td tuiTd>{{ product.data.name }}</td>
+            <td tuiTd>{{ store.familyOf(product.id)?.data?.name || 'Не назначено' }}</td>
+            <td tuiTd><a [routerLink]="['/assignments', product.id]">Выбрать группу</a></td>
           </tr>
         }
       </tbody>
@@ -201,6 +261,8 @@
   </div>
   <div class="page-actions">
     <a class="text-button" routerLink="/matrix/families">Матрица семейств</a>
-    <a class="button primary" routerLink="/admission">Далее: проверить условия участия →</a>
+    <a tuiButton size="m" appearance="primary" class="button primary" routerLink="/admission">
+      Далее: проверить условия участия →
+    </a>
   </div>
 }

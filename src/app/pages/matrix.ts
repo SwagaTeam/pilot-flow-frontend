@@ -1,3 +1,5 @@
+import { TuiTable } from '@taiga-ui/addon-table';
+import { TuiNotification, TuiButton } from '@taiga-ui/core';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { AnalysisStore } from '../core/store';
@@ -7,7 +9,7 @@ import { PageHeading } from '../shared/ui';
 
 @Component({
   selector: 'pf-matrix',
-  imports: [RouterLink, DecimalPipe, PageHeading],
+  imports: [TuiTable, TuiNotification, TuiButton, RouterLink, DecimalPipe, PageHeading],
   templateUrl: './matrix.html',
 })
 export class MatrixPage {

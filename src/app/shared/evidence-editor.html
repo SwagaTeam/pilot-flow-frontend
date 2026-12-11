@@ -1,12 +1,15 @@
 @if (compact()) {
   <label>
     {{ title() }}
-    <input
-      maxlength="2000"
-      [(ngModel)]="evidence().source"
-      [ngModelOptions]="{ standalone: true }"
-      placeholder="Название отчёта, документа или эксперт оценки"
-    />
+    <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+      <input
+        tuiInput
+        maxlength="2000"
+        [(ngModel)]="evidence().source"
+        [ngModelOptions]="{ standalone: true }"
+        placeholder="Название отчёта, документа или эксперт оценки"
+      />
+    </tui-textfield>
   </label>
   @if (evidence().period; as period) {
     <p class="muted">
@@ -15,12 +18,15 @@
   } @else {
     <label class="section">
       Дата оценки или проверки
-      <input
-        type="date"
-        [(ngModel)]="evidence().assessedOn"
-        (ngModelChange)="evidence().assessedOn = $event || null"
-        [ngModelOptions]="{ standalone: true }"
-      />
+      <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+        <input
+          tuiInput
+          type="date"
+          [(ngModel)]="evidence().assessedOn"
+          (ngModelChange)="evidence().assessedOn = $event || null"
+          [ngModelOptions]="{ standalone: true }"
+        />
+      </tui-textfield>
     </label>
   }
 }
@@ -33,61 +39,79 @@
     @if (!compact()) {
       <label>
         Документ или эксперт
-        <input
-          maxlength="2000"
-          [(ngModel)]="evidence().source"
-          [ngModelOptions]="{ standalone: true }"
-          placeholder="Например: отчёт по продажам, лист «Итоги»"
-        />
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <input
+            tuiInput
+            maxlength="2000"
+            [(ngModel)]="evidence().source"
+            [ngModelOptions]="{ standalone: true }"
+            placeholder="Например: отчёт по продажам, лист «Итоги»"
+          />
+        </tui-textfield>
       </label>
     }
     <label>
       Пояснение к источнику
-      <input
-        maxlength="2000"
-        [(ngModel)]="evidence().basis"
-        [ngModelOptions]="{ standalone: true }"
-        placeholder="Номер документа, лист или способ оценки"
-      />
+      <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+        <input
+          tuiInput
+          maxlength="2000"
+          [(ngModel)]="evidence().basis"
+          [ngModelOptions]="{ standalone: true }"
+          placeholder="Номер документа, лист или способ оценки"
+        />
+      </tui-textfield>
     </label>
     <label>
       Данные за период: с
-      <input
-        type="date"
-        [ngModel]="evidence().period?.start"
-        (ngModelChange)="setDate('start', $event)"
-        [ngModelOptions]="{ standalone: true }"
-      />
+      <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+        <input
+          tuiInput
+          type="date"
+          [ngModel]="evidence().period?.start"
+          (ngModelChange)="setDate('start', $event)"
+          [ngModelOptions]="{ standalone: true }"
+        />
+      </tui-textfield>
     </label>
     <label>
       Данные за период: по
-      <input
-        type="date"
-        [ngModel]="evidence().period?.end"
-        (ngModelChange)="setDate('end', $event)"
-        [ngModelOptions]="{ standalone: true }"
-      />
+      <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+        <input
+          tuiInput
+          type="date"
+          [ngModel]="evidence().period?.end"
+          (ngModelChange)="setDate('end', $event)"
+          [ngModelOptions]="{ standalone: true }"
+        />
+      </tui-textfield>
     </label>
     @if (!compact() || evidence().period) {
       <label>
         Дата оценки или проверки
-        <input
-          type="date"
-          [(ngModel)]="evidence().assessedOn"
-          (ngModelChange)="evidence().assessedOn = $event || null"
-          [ngModelOptions]="{ standalone: true }"
-        />
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <input
+            tuiInput
+            type="date"
+            [(ngModel)]="evidence().assessedOn"
+            (ngModelChange)="evidence().assessedOn = $event || null"
+            [ngModelOptions]="{ standalone: true }"
+          />
+        </tui-textfield>
       </label>
     }
     @if (!compact()) {
       <label>
         Если данных нет — почему
-        <input
-          maxlength="2000"
-          [(ngModel)]="evidence().missingReason"
-          [ngModelOptions]="{ standalone: true }"
-          placeholder="Например: предприятие не ведёт учёт по изделиям"
-        />
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <input
+            tuiInput
+            maxlength="2000"
+            [(ngModel)]="evidence().missingReason"
+            [ngModelOptions]="{ standalone: true }"
+            placeholder="Например: предприятие не ведёт учёт по изделиям"
+          />
+        </tui-textfield>
       </label>
     }
   </div>

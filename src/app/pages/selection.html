@@ -5,14 +5,14 @@
 <form pfEditForm #form="ngForm" (ngSubmit)="save()">
   <fieldset [disabled]="!store.writable()">
     <div class="table-scroll">
-      <table>
+      <table tuiTable size="m">
         <thead>
           <tr>
-            <th>Выбор</th>
-            <th>Поток</th>
-            <th>Баллы</th>
-            <th>Место</th>
-            <th>Возможность выбора</th>
+            <th tuiTh>Выбор</th>
+            <th tuiTh>Поток</th>
+            <th tuiTh>Баллы</th>
+            <th tuiTh>Место</th>
+            <th tuiTh>Возможность выбора</th>
           </tr>
         </thead>
         <tbody>
@@ -20,21 +20,22 @@
             <tr
               [class.highlight-row]="draft.familyId === family.familyId && draft.mode === 'ranked'"
             >
-              <td>
+              <td tuiTd>
                 <input
+                  tuiRadio
                   type="radio"
                   name="family"
                   [value]="family.familyId"
                   [(ngModel)]="draft.familyId"
                   (ngModelChange)="draft.mode = 'ranked'; draft.dominantProductId = null"
-                  [disabled]="!family.canSelectRanked"
+                  [disabled]="!store.writable() || !family.canSelectRanked"
                   [attr.aria-label]="'Выбрать ' + store.familyName(family.familyId)"
                 />
               </td>
-              <td>{{ store.familyName(family.familyId) }}</td>
-              <td>{{ family.totalScore | decimal }}</td>
-              <td>{{ family.rank ?? '—' }}</td>
-              <td>
+              <td tuiTd>{{ store.familyName(family.familyId) }}</td>
+              <td tuiTd>{{ family.totalScore | decimal }}</td>
+              <td tuiTd>{{ family.rank ?? '—' }}</td>
+              <td tuiTd>
                 {{ availability(family) }}
               </td>
             </tr>
@@ -44,22 +45,31 @@
     </div>
     <label class="section">
       Обоснование выбора
-      <textarea
-        name="reason"
-        rows="4"
-        [(ngModel)]="draft.justification"
-        [required]="requiresReason()"
-        placeholder="Опишите причины выбора потока"
-      ></textarea>
+      <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+        <textarea
+          tuiTextarea
+          [minRows]="3"
+          [disabled]="!store.writable()"
+          name="reason"
+          rows="4"
+          [(ngModel)]="draft.justification"
+          [required]="requiresReason()"
+          placeholder="Опишите причины выбора потока"
+        ></textarea>
+      </tui-textfield>
       <small>Обязательно для второго места и выбора одного из равных лидеров.</small>
     </label>
     <label class="section">
       Решение руководителя
-      <input
-        name="managerReference"
-        [(ngModel)]="draft.managerDecisionReference"
-        placeholder="Номер, дата или ссылка на основание решения"
-      />
+      <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+        <input
+          tuiInput
+          [disabled]="!store.writable()"
+          name="managerReference"
+          [(ngModel)]="draft.managerDecisionReference"
+          placeholder="Номер, дата или ссылка на основание решения"
+        />
+      </tui-textfield>
     </label>
     <details>
       <summary>Если предприятие выпускает один продукт или один продукт преобладает</summary>
@@ -75,6 +85,9 @@
           </strong>
           <pf-issues [issues]="option.issues" />
           <button
+            tuiButton
+            size="m"
+            appearance="secondary-grayscale"
             type="button"
             data-changes
             class="button"
@@ -91,21 +104,36 @@
       }
     </details>
     @if (draft.mode !== 'ranked') {
-      <div class="callout">
+      <div tuiNotification size="m" appearance="info" class="callout">
         <strong>Выбран прямой способ выбора</strong>
         <p>{{ store.familyName(draft.familyId) }}. Рейтинг не применяется.</p>
       </div>
       <label>
         Источник основания
-        <input name="directSource" [(ngModel)]="draft.directBasisEvidence.source" />
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <input
+            tuiInput
+            [disabled]="!store.writable()"
+            name="directSource"
+            [(ngModel)]="draft.directBasisEvidence.source"
+          />
+        </tui-textfield>
       </label>
       <label>
         Основание
-        <textarea name="directBasis" [(ngModel)]="draft.directBasisEvidence.basis"></textarea>
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <textarea
+            tuiTextarea
+            [minRows]="3"
+            [disabled]="!store.writable()"
+            name="directBasis"
+            [(ngModel)]="draft.directBasisEvidence.basis"
+          ></textarea>
+        </tui-textfield>
       </label>
     }
     @if (requiresReason() && !draft.justification?.trim()) {
-      <div class="callout warning">
+      <div tuiNotification size="m" appearance="warning" class="callout warning">
         <strong>Добавьте обоснование выбора</strong>
         <p>Без объяснения сохранить окончательный выбор нельзя.</p>
       </div>
@@ -119,6 +147,9 @@
     <div class="page-actions">
       <a class="text-button" routerLink="/comparison">Вернуться к сравнению</a>
       <button
+        tuiButton
+        size="m"
+        appearance="primary"
         class="primary"
         [disabled]="
           !store.writable() ||

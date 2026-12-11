@@ -10,8 +10,60 @@ import { routes } from './app.routes';
 import { PilotApi } from './core/api';
 import { AnalysisStore } from './core/store';
 import { readContractExample } from '../testing/contract-reader';
+import { provideTaiga, TuiDialogService } from '@taiga-ui/core';
+import { UnsavedChanges } from './core/unsaved-changes';
+import { Subject } from 'rxjs';
+import { vi } from 'vitest';
 
 describe('Pilot Flow route integration', () => {
+  it('keeps unsaved data on the primary confirmation action and discards only after the explicit alternative', async () => {
+    const session = {
+      authenticated: signal(false),
+      problem: signal(''),
+      initialize: async () => undefined,
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        { provide: AuthSession, useValue: session },
+        { provide: PilotApi, useValue: { session } },
+      ],
+    });
+    const response = new Subject<boolean>();
+    const open = vi
+      .spyOn(TestBed.inject(TuiDialogService), 'open')
+      .mockReturnValue(response.asObservable());
+    const fixture = TestBed.createComponent(App);
+    const changes = TestBed.inject(UnsavedChanges);
+    fixture.detectChanges();
+    changes.dirty.set(true);
+    const staying = changes.confirmNavigation();
+    fixture.detectChanges();
+    expect(open).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        data: expect.objectContaining({ yes: 'Остаться на листе', no: 'Уйти без сохранения' }),
+      }),
+    );
+    response.next(true);
+    response.complete();
+    expect(await staying).toBe(false);
+    expect(changes.dirty()).toBe(true);
+    fixture.detectChanges();
+    const discard = new Subject<boolean>();
+    open.mockReturnValue(discard.asObservable());
+    const leaving = changes.confirmNavigation();
+    fixture.detectChanges();
+    discard.next(false);
+    discard.complete();
+    expect(await leaving).toBe(true);
+    expect(changes.dirty()).toBe(false);
+  });
+  beforeEach(() =>
+    TestBed.configureTestingModule({
+      providers: [provideTaiga({ mode: 'light', scrollbars: 'native' })],
+    }),
+  );
   it('redirects a protected deep link to a standalone login without the application layout', async () => {
     const session = {
       authenticated: signal(false),

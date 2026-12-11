@@ -1,3 +1,6 @@
+import { TuiInput, TuiDataList, TuiCheckbox, TuiNotification, TuiButton } from '@taiga-ui/core';
+import { TuiTextarea, TuiSelect, TuiChevron } from '@taiga-ui/kit';
+import { ChoiceLabel } from '../shared/choice-label';
 import { UnitSelect } from '../shared/unit-select';
 import { DecimalInput } from '../shared/decimal-input';
 import { EditForm } from '../shared/edit-form';
@@ -13,6 +16,15 @@ import { PageHeading, Issues } from '../shared/ui';
 @Component({
   selector: 'pf-product-editor',
   imports: [
+    TuiInput,
+    TuiDataList,
+    TuiCheckbox,
+    TuiNotification,
+    TuiButton,
+    TuiTextarea,
+    TuiSelect,
+    TuiChevron,
+    ChoiceLabel,
     UnitSelect,
     DecimalInput,
     EditForm,
@@ -25,6 +37,34 @@ import { PageHeading, Issues } from '../shared/ui';
   templateUrl: './product-editor.html',
 })
 export class ProductEditorPage {
+  readonly planChoices = [
+    {
+      value: null,
+      label: 'Пока нет данных',
+    },
+    {
+      value: true,
+      label: 'Да, включено в план',
+    },
+    {
+      value: false,
+      label: 'Нет, не включено',
+    },
+  ] as const;
+  readonly waitingChoices = [
+    {
+      value: null,
+      label: 'Нужно уточнить',
+    },
+    {
+      value: true,
+      label: 'Да',
+    },
+    {
+      value: false,
+      label: 'Нет',
+    },
+  ] as const;
   readonly store = inject(AnalysisStore);
   private readonly router = inject(Router);
   readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;

@@ -1,3 +1,5 @@
+import { TuiNotification, TuiButton, TuiInput } from '@taiga-ui/core';
+import { TuiTable } from '@taiga-ui/addon-table';
 import { EditForm } from '../shared/edit-form';
 import { RouteEditor } from '../shared/route-editor';
 import { Component, inject, signal } from '@angular/core';
@@ -11,7 +13,18 @@ import { DecimalPipe } from '../shared/format';
 
 @Component({
   selector: 'pf-routes',
-  imports: [EditForm, RouteEditor, FormsModule, RouterLink, PageHeading, DecimalPipe],
+  imports: [
+    TuiNotification,
+    TuiButton,
+    TuiInput,
+    TuiTable,
+    EditForm,
+    RouteEditor,
+    FormsModule,
+    RouterLink,
+    PageHeading,
+    DecimalPipe,
+  ],
   templateUrl: './routes-page.html',
 })
 export class RoutesPage {

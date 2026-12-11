@@ -30,6 +30,8 @@
           </p>
           <label class="check-label">
             <input
+              tuiCheckbox
+              [disabled]="!store.writable()"
               type="checkbox"
               name="omitGrowth"
               [ngModel]="omitted().salesGrowth"
@@ -40,26 +42,35 @@
           @if (omitted().salesGrowth) {
             <label>
               Почему прогноз невозможно составить
-              <textarea
-                name="growthMissing"
-                rows="3"
-                required
-                maxlength="2000"
-                [(ngModel)]="draft.salesGrowthEvidence.missingReason"
-                placeholder="Опишите, каких учётных данных нет на предприятии"
-              ></textarea>
+              <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                <textarea
+                  tuiTextarea
+                  [minRows]="3"
+                  [disabled]="!store.writable()"
+                  name="growthMissing"
+                  rows="3"
+                  required
+                  maxlength="2000"
+                  [(ngModel)]="draft.salesGrowthEvidence.missingReason"
+                  placeholder="Опишите, каких учётных данных нет на предприятии"
+                ></textarea>
+              </tui-textfield>
             </label>
           } @else {
             <label>
               Прогноз роста продаж, %
-              <input
-                name="growth"
-                inputmode="decimal"
-                pattern="-?(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-                [(ngModel)]="draft.salesGrowthPercent"
-                (ngModelChange)="draft.salesGrowthPercent = $event || null"
-                placeholder="Например: 20"
-              />
+              <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                <input
+                  tuiInput
+                  [disabled]="!store.writable()"
+                  name="growth"
+                  inputmode="decimal"
+                  pattern="-?(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                  [(ngModel)]="draft.salesGrowthPercent"
+                  (ngModelChange)="draft.salesGrowthPercent = $event || null"
+                  placeholder="Например: 20"
+                />
+              </tui-textfield>
             </label>
             <pf-evidence-editor
               [evidence]="draft.salesGrowthEvidence"
@@ -76,6 +87,8 @@
           </p>
           <label class="check-label">
             <input
+              tuiCheckbox
+              [disabled]="!store.writable()"
               type="checkbox"
               name="omitLoad"
               [ngModel]="omitted().load"
@@ -86,67 +99,102 @@
           @if (omitted().load) {
             <label>
               Почему загрузка неизвестна
-              <textarea
-                name="loadMissing"
-                rows="3"
-                required
-                maxlength="2000"
-                [(ngModel)]="draft.loadEvidence.missingReason"
-              ></textarea>
+              <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                <textarea
+                  tuiTextarea
+                  [minRows]="3"
+                  [disabled]="!store.writable()"
+                  name="loadMissing"
+                  rows="3"
+                  required
+                  maxlength="2000"
+                  [(ngModel)]="draft.loadEvidence.missingReason"
+                ></textarea>
+              </tui-textfield>
             </label>
           } @else {
             <div class="form-grid">
               <label>
                 Как вводим загрузку
-                <select
-                  name="loadMode"
-                  [ngModel]="loadMode()"
-                  (ngModelChange)="loadMode.set($event)"
+                <tui-textfield
+                  tuiChevron
+                  tuiTextfieldSize="m"
+                  [tuiTextfieldCleaner]="false"
+                  [stringify]="loadModes | choiceLabel"
                 >
-                  <option value="manual">Процент уже известен</option>
-                  <option value="calculated">Посчитать из факта и мощности</option>
-                </select>
+                  <input
+                    tuiSelect
+                    [disabled]="!store.writable()"
+                    name="loadMode"
+                    [ngModel]="loadMode()"
+                    (ngModelChange)="loadMode.set($event)"
+                    placeholder="Выберите значение"
+                  />
+                  <tui-data-list *tuiDropdown>
+                    @for (choice of loadModes; track $index) {
+                      <button tuiOption type="button" [value]="choice.value">
+                        {{ choice.label }}
+                      </button>
+                    }
+                  </tui-data-list>
+                </tui-textfield>
               </label>
               @if (loadMode() === 'manual') {
                 <label>
                   Текущая загрузка, %
-                  <input
-                    name="load"
-                    inputmode="decimal"
-                    pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-                    [(ngModel)]="draft.loadPercent"
-                    (ngModelChange)="draft.loadPercent = $event || null"
-                    placeholder="Например: 60"
-                  />
+                  <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                    <input
+                      tuiInput
+                      [disabled]="!store.writable()"
+                      name="load"
+                      inputmode="decimal"
+                      pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                      [(ngModel)]="draft.loadPercent"
+                      (ngModelChange)="draft.loadPercent = $event || null"
+                      placeholder="Например: 60"
+                    />
+                  </tui-textfield>
                 </label>
               } @else {
                 <label>
                   Фактические часы работы или выпуск
-                  <input
-                    name="actual"
-                    inputmode="decimal"
-                    pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-                    [(ngModel)]="draft.loadActual"
-                    (ngModelChange)="draft.loadActual = $event || null"
-                  />
+                  <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                    <input
+                      tuiInput
+                      [disabled]="!store.writable()"
+                      name="actual"
+                      inputmode="decimal"
+                      pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                      [(ngModel)]="draft.loadActual"
+                      (ngModelChange)="draft.loadActual = $event || null"
+                    />
+                  </tui-textfield>
                 </label>
                 <label>
                   Максимально возможные часы или выпуск
-                  <input
-                    name="capacity"
-                    inputmode="decimal"
-                    pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-                    [(ngModel)]="draft.loadCapacity"
-                    (ngModelChange)="draft.loadCapacity = $event || null"
-                  />
+                  <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                    <input
+                      tuiInput
+                      [disabled]="!store.writable()"
+                      name="capacity"
+                      inputmode="decimal"
+                      pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                      [(ngModel)]="draft.loadCapacity"
+                      (ngModelChange)="draft.loadCapacity = $event || null"
+                    />
+                  </tui-textfield>
                 </label>
                 <label>
                   В каких единицах эти два числа
-                  <input
-                    name="loadUnit"
-                    [(ngModel)]="draft.loadUnit"
-                    placeholder="Например: часы"
-                  />
+                  <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                    <input
+                      tuiInput
+                      [disabled]="!store.writable()"
+                      name="loadUnit"
+                      [(ngModel)]="draft.loadUnit"
+                      placeholder="Например: часы"
+                    />
+                  </tui-textfield>
                 </label>
               }
             </div>
@@ -162,6 +210,8 @@
           <p>Выберите тип производства по оценке специалиста предприятия.</p>
           <label class="check-label">
             <input
+              tuiCheckbox
+              [disabled]="!store.writable()"
               type="checkbox"
               name="omitType"
               [ngModel]="omitted().productionType"
@@ -172,24 +222,43 @@
           @if (omitted().productionType) {
             <label>
               Почему тип нельзя определить
-              <textarea
-                name="typeMissing"
-                rows="3"
-                required
-                maxlength="2000"
-                [(ngModel)]="draft.productionTypeEvidence.missingReason"
-              ></textarea>
+              <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                <textarea
+                  tuiTextarea
+                  [minRows]="3"
+                  [disabled]="!store.writable()"
+                  name="typeMissing"
+                  rows="3"
+                  required
+                  maxlength="2000"
+                  [(ngModel)]="draft.productionTypeEvidence.missingReason"
+                ></textarea>
+              </tui-textfield>
             </label>
           } @else {
             <label>
               Тип производства
-              <select name="production" [(ngModel)]="draft.productionType">
-                <option [ngValue]="null">Выберите тип</option>
-                <option value="largeSeries">Крупносерийное — большие повторяющиеся партии</option>
-                <option value="mediumSeries">Среднесерийное — повторяющиеся партии</option>
-                <option value="smallSeries">Мелкосерийное — небольшие партии</option>
-                <option value="project">Проектное — отдельные заказы</option>
-              </select>
+              <tui-textfield
+                tuiChevron
+                tuiTextfieldSize="m"
+                [tuiTextfieldCleaner]="false"
+                [stringify]="productionTypes | choiceLabel"
+              >
+                <input
+                  tuiSelect
+                  [disabled]="!store.writable()"
+                  name="production"
+                  [(ngModel)]="draft.productionType"
+                  placeholder="Выберите тип"
+                />
+                <tui-data-list *tuiDropdown>
+                  @for (choice of productionTypes; track $index) {
+                    <button tuiOption type="button" [value]="choice.value">
+                      {{ choice.label }}
+                    </button>
+                  }
+                </tui-data-list>
+              </tui-textfield>
             </label>
             <pf-evidence-editor
               [evidence]="draft.productionTypeEvidence"
@@ -205,6 +274,8 @@
           </p>
           <label class="check-label">
             <input
+              tuiCheckbox
+              [disabled]="!store.writable()"
               type="checkbox"
               name="omitLabor"
               [ngModel]="omitted().labor"
@@ -215,45 +286,79 @@
           @if (omitted().labor) {
             <label>
               Почему трудоёмкость неизвестна
-              <textarea
-                name="laborMissing"
-                rows="3"
-                required
-                maxlength="2000"
-                [(ngModel)]="draft.laborEvidence.missingReason"
-              ></textarea>
+              <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                <textarea
+                  tuiTextarea
+                  [minRows]="3"
+                  [disabled]="!store.writable()"
+                  name="laborMissing"
+                  rows="3"
+                  required
+                  maxlength="2000"
+                  [(ngModel)]="draft.laborEvidence.missingReason"
+                ></textarea>
+              </tui-textfield>
             </label>
           } @else {
             <div class="form-grid">
               <label>
                 Как вводим трудоёмкость
-                <select name="laborMode" [(ngModel)]="draft.laborMode">
-                  <option value="manual">Часы на единицу уже известны</option>
-                  <option value="calculated">Посчитать из часов и выпуска</option>
-                </select>
+                <tui-textfield
+                  tuiChevron
+                  tuiTextfieldSize="m"
+                  [tuiTextfieldCleaner]="false"
+                  [stringify]="laborModes | choiceLabel"
+                >
+                  <input
+                    tuiSelect
+                    [disabled]="!store.writable()"
+                    name="laborMode"
+                    [(ngModel)]="draft.laborMode"
+                    placeholder="Выберите значение"
+                  />
+                  <tui-data-list *tuiDropdown>
+                    @for (choice of laborModes; track $index) {
+                      <button tuiOption type="button" [value]="choice.value">
+                        {{ choice.label }}
+                      </button>
+                    }
+                  </tui-data-list>
+                </tui-textfield>
               </label>
-              <pf-unit-select label="В чём измеряется выпуск" [(value)]="draft.laborUnitCode" />
+              <pf-unit-select
+                [disabled]="!store.writable()"
+                label="В чём измеряется выпуск"
+                [(value)]="draft.laborUnitCode"
+              />
               @if (draft.laborMode === 'manual') {
                 <label>
                   Часов прямого труда
-                  <input
-                    name="labor"
-                    inputmode="decimal"
-                    pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-                    [(ngModel)]="draft.laborHoursPerUnit"
-                    (ngModelChange)="draft.laborHoursPerUnit = $event || null"
-                    placeholder="Например: 4,2"
-                  />
+                  <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                    <input
+                      tuiInput
+                      [disabled]="!store.writable()"
+                      name="labor"
+                      inputmode="decimal"
+                      pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                      [(ngModel)]="draft.laborHoursPerUnit"
+                      (ngModelChange)="draft.laborHoursPerUnit = $event || null"
+                      placeholder="Например: 4,2"
+                    />
+                  </tui-textfield>
                 </label>
                 <label>
                   На какое количество продукции
-                  <input
-                    name="base"
-                    inputmode="decimal"
-                    pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-                    [(ngModel)]="draft.laborBaseQuantity"
-                    (ngModelChange)="draft.laborBaseQuantity = $event || null"
-                  />
+                  <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                    <input
+                      tuiInput
+                      [disabled]="!store.writable()"
+                      name="base"
+                      inputmode="decimal"
+                      pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                      [(ngModel)]="draft.laborBaseQuantity"
+                      (ngModelChange)="draft.laborBaseQuantity = $event || null"
+                    />
+                  </tui-textfield>
                   <small>
                     Для сравнения потоков приведите данные к 1 единице в одинаковых единицах
                     измерения.
@@ -262,23 +367,31 @@
               } @else {
                 <label>
                   Всего часов прямой работы за период
-                  <input
-                    name="hours"
-                    inputmode="decimal"
-                    pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-                    [(ngModel)]="draft.directLaborHours"
-                    (ngModelChange)="draft.directLaborHours = $event || null"
-                  />
+                  <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                    <input
+                      tuiInput
+                      [disabled]="!store.writable()"
+                      name="hours"
+                      inputmode="decimal"
+                      pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                      [(ngModel)]="draft.directLaborHours"
+                      (ngModelChange)="draft.directLaborHours = $event || null"
+                    />
+                  </tui-textfield>
                 </label>
                 <label>
                   Всего выпущено продукции за тот же период
-                  <input
-                    name="output"
-                    inputmode="decimal"
-                    pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-                    [(ngModel)]="draft.outputQuantity"
-                    (ngModelChange)="draft.outputQuantity = $event || null"
-                  />
+                  <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                    <input
+                      tuiInput
+                      [disabled]="!store.writable()"
+                      name="output"
+                      inputmode="decimal"
+                      pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                      [(ngModel)]="draft.outputQuantity"
+                      (ngModelChange)="draft.outputQuantity = $event || null"
+                    />
+                  </tui-textfield>
                 </label>
               }
             </div>
@@ -291,17 +404,22 @@
               <summary>Как обеспечена сопоставимость с другими потоками</summary>
               <label>
                 Пояснение
-                <textarea
-                  name="comparison"
-                  rows="2"
-                  [(ngModel)]="draft.comparabilityExplanation"
-                ></textarea>
+                <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                  <textarea
+                    tuiTextarea
+                    [minRows]="3"
+                    [disabled]="!store.writable()"
+                    name="comparison"
+                    rows="2"
+                    [(ngModel)]="draft.comparabilityExplanation"
+                  ></textarea>
+                </tui-textfield>
               </label>
             </details>
           }
         </section>
       </div>
-      <div class="callout">
+      <div tuiNotification size="m" appearance="info" class="callout">
         <strong>Если на предприятии нет нужного учёта</strong>
         <p>
           Отметьте отсутствие данных и напишите причину. Такой показатель останется без балла; итог
@@ -309,14 +427,20 @@
         </p>
       </div>
       @if (form.invalid) {
-        <p class="callout warning" role="status">
+        <p tuiNotification size="m" appearance="warning" class="callout warning" role="status">
           Проверьте числа и заполните причины отмеченных пропусков. В числах допускается до 6 знаков
           после запятой.
         </p>
       }
       <div class="page-actions">
         <a class="text-button" routerLink="/comparison">Отмена — вернуться к таблице</a>
-        <button class="primary" [disabled]="!store.writable() || form.invalid">
+        <button
+          tuiButton
+          size="m"
+          appearance="primary"
+          class="primary"
+          [disabled]="!store.writable() || form.invalid"
+        >
           {{ store.saving() ? 'Сохраняем…' : 'Сохранить показатели и пересчитать баллы' }}
         </button>
       </div>

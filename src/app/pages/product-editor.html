@@ -17,34 +17,50 @@
         <div class="form-grid">
           <label>
             Название изделия
-            <input
-              required
-              maxlength="300"
-              name="name"
-              [(ngModel)]="draft.name"
-              placeholder="Например: Основание «Стандарт 800»"
-            />
+            <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+              <input
+                tuiInput
+                [disabled]="!store.writable() || !loaded()"
+                required
+                maxlength="300"
+                name="name"
+                [(ngModel)]="draft.name"
+                placeholder="Например: Основание «Стандарт 800»"
+              />
+            </tui-textfield>
           </label>
           <label>
             Код изделия, если есть
-            <input
-              maxlength="100"
-              name="code"
-              [(ngModel)]="draft.productCode"
-              placeholder="Артикул или код из учётной системы"
-            />
+            <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+              <input
+                tuiInput
+                [disabled]="!store.writable() || !loaded()"
+                maxlength="100"
+                name="code"
+                [(ngModel)]="draft.productCode"
+                placeholder="Артикул или код из учётной системы"
+              />
+            </tui-textfield>
           </label>
           <label>
             Количество проданной продукции за финансовый период
-            <input
-              name="volume"
-              inputmode="decimal"
-              pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-              [(ngModel)]="draft.salesVolume"
-              (ngModelChange)="draft.salesVolume = $event || null"
-            />
+            <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+              <input
+                tuiInput
+                [disabled]="!store.writable() || !loaded()"
+                name="volume"
+                inputmode="decimal"
+                pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                [(ngModel)]="draft.salesVolume"
+                (ngModelChange)="draft.salesVolume = $event || null"
+              />
+            </tui-textfield>
           </label>
-          <pf-unit-select [value]="draft.unitCode" (valueChange)="draft.unitCode = $event ?? ''" />
+          <pf-unit-select
+            [disabled]="!store.writable()"
+            [value]="draft.unitCode"
+            (valueChange)="draft.unitCode = $event ?? ''"
+          />
         </div>
       </section>
       <section class="form-section">
@@ -59,37 +75,50 @@
         <div class="form-grid">
           <label>
             Выручка от продажи этого изделия, руб.
-            <input
-              name="revenue"
-              inputmode="decimal"
-              pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-              [(ngModel)]="draft.revenue"
-              (ngModelChange)="draft.revenue = $event || null"
-              placeholder="Например: 90 000 000"
-            />
+            <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+              <input
+                tuiInput
+                [disabled]="!store.writable() || !loaded()"
+                name="revenue"
+                inputmode="decimal"
+                pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                [(ngModel)]="draft.revenue"
+                (ngModelChange)="draft.revenue = $event || null"
+                placeholder="Например: 90 000 000"
+              />
+            </tui-textfield>
           </label>
           <label>
             Затраты на сырьё и материалы, руб.
-            <input
-              name="raw"
-              inputmode="decimal"
-              pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-              [(ngModel)]="draft.rawMaterialCost"
-              (ngModelChange)="draft.rawMaterialCost = $event || null"
-              placeholder="Например: 63 000 000"
-            />
+            <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+              <input
+                tuiInput
+                [disabled]="!store.writable() || !loaded()"
+                name="raw"
+                inputmode="decimal"
+                pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                [(ngModel)]="draft.rawMaterialCost"
+                (ngModelChange)="draft.rawMaterialCost = $event || null"
+                placeholder="Например: 63 000 000"
+              />
+            </tui-textfield>
             <small>Из выручки программа вычтет эту сумму и получит маржинальный доход.</small>
           </label>
           @if (draft.rawMaterialCost === null || draft.revenue === null) {
             <label class="span-2">
               Если учётных данных нет — объясните почему
-              <textarea
-                name="financialMissing"
-                rows="2"
-                [(ngModel)]="draft.financialEvidence.missingReason"
-                maxlength="2000"
-                placeholder="Например: сырьевые затраты не выделяются по отдельным изделиям"
-              ></textarea>
+              <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                <textarea
+                  tuiTextarea
+                  [minRows]="3"
+                  [disabled]="!store.writable() || !loaded()"
+                  name="financialMissing"
+                  rows="2"
+                  [(ngModel)]="draft.financialEvidence.missingReason"
+                  maxlength="2000"
+                  placeholder="Например: сырьевые затраты не выделяются по отдельным изделиям"
+                ></textarea>
+              </tui-textfield>
               <small>Без выручки программа не сможет проверить участие потока в сравнении.</small>
             </label>
           }
@@ -112,23 +141,41 @@
         <div class="form-grid">
           <label>
             Срок изготовления с учётом ожиданий, календарных дней
-            <input
-              name="duration"
-              inputmode="decimal"
-              pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-              [(ngModel)]="draft.calendarDurationDays"
-              (ngModelChange)="draft.calendarDurationDays = $event || null"
-              placeholder="Например: 20"
-            />
+            <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+              <input
+                tuiInput
+                [disabled]="!store.writable() || !loaded()"
+                name="duration"
+                inputmode="decimal"
+                pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                [(ngModel)]="draft.calendarDurationDays"
+                (ngModelChange)="draft.calendarDurationDays = $event || null"
+                placeholder="Например: 20"
+              />
+            </tui-textfield>
             <small>Это весь срок прохождения изделия, включая ожидание между операциями.</small>
           </label>
           <label>
             Изделие включено в производственный план?
-            <select name="plan" [(ngModel)]="draft.inProductionPlan">
-              <option [ngValue]="null">Пока нет данных</option>
-              <option [ngValue]="true">Да, включено в план</option>
-              <option [ngValue]="false">Нет, не включено</option>
-            </select>
+            <tui-textfield
+              tuiChevron
+              tuiTextfieldSize="m"
+              [tuiTextfieldCleaner]="false"
+              [stringify]="planChoices | choiceLabel"
+            >
+              <input
+                tuiSelect
+                [disabled]="!store.writable() || !loaded()"
+                name="plan"
+                [(ngModel)]="draft.inProductionPlan"
+                placeholder="Пока нет данных"
+              />
+              <tui-data-list *tuiDropdown>
+                @for (choice of planChoices; track $index) {
+                  <button tuiOption type="button" [value]="choice.value">{{ choice.label }}</button>
+                }
+              </tui-data-list>
+            </tui-textfield>
           </label>
           <pf-evidence-editor
             [evidence]="draft.durationEvidence"
@@ -146,27 +193,51 @@
           <div class="form-grid">
             <label>
               С какого события считаем срок
-              <input
-                name="start"
-                [(ngModel)]="draft.durationStart"
-                placeholder="Например: поступление сырья"
-              />
+              <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                <input
+                  tuiInput
+                  [disabled]="!store.writable() || !loaded()"
+                  name="start"
+                  [(ngModel)]="draft.durationStart"
+                  placeholder="Например: поступление сырья"
+                />
+              </tui-textfield>
             </label>
             <label>
               Каким событием заканчивается срок
-              <input
-                name="end"
-                [(ngModel)]="draft.durationEnd"
-                placeholder="Например: передача готового изделия"
-              />
+              <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                <input
+                  tuiInput
+                  [disabled]="!store.writable() || !loaded()"
+                  name="end"
+                  [(ngModel)]="draft.durationEnd"
+                  placeholder="Например: передача готового изделия"
+                />
+              </tui-textfield>
             </label>
             <label>
               Ожидания между операциями включены?
-              <select name="waiting" [(ngModel)]="draft.includesWaiting">
-                <option [ngValue]="null">Нужно уточнить</option>
-                <option [ngValue]="true">Да</option>
-                <option [ngValue]="false">Нет</option>
-              </select>
+              <tui-textfield
+                tuiChevron
+                tuiTextfieldSize="m"
+                [tuiTextfieldCleaner]="false"
+                [stringify]="waitingChoices | choiceLabel"
+              >
+                <input
+                  tuiSelect
+                  [disabled]="!store.writable() || !loaded()"
+                  name="waiting"
+                  [(ngModel)]="draft.includesWaiting"
+                  placeholder="Нужно уточнить"
+                />
+                <tui-data-list *tuiDropdown>
+                  @for (choice of waitingChoices; track $index) {
+                    <button tuiOption type="button" [value]="choice.value">
+                      {{ choice.label }}
+                    </button>
+                  }
+                </tui-data-list>
+              </tui-textfield>
             </label>
           </div>
         </details>
@@ -174,18 +245,27 @@
       <details class="help-details">
         <summary>Учесть как «Прочее», без участия в сравнении</summary>
         <label class="check-label">
-          <input type="checkbox" name="isOther" [(ngModel)]="draft.isOther" />
+          <input
+            tuiCheckbox
+            [disabled]="!store.writable() || !loaded()"
+            type="checkbox"
+            name="isOther"
+            [(ngModel)]="draft.isOther"
+          />
           Эта позиция учитывает прочую выручку и не участвует в выборе потока
         </label>
       </details>
       @if (form.invalid) {
-        <div class="callout warning" role="status">
+        <div tuiNotification size="m" appearance="warning" class="callout warning" role="status">
           Укажите название изделия и проверьте числа. Допускается до 6 знаков после запятой.
         </div>
       }
       <div class="page-actions">
         <a routerLink="/products">Отмена — вернуться к таблице</a>
         <button
+          tuiButton
+          size="m"
+          appearance="primary"
           class="primary"
           [disabled]="!store.writable() || !loaded() || form.invalid || !draft.unitCode"
         >
@@ -198,10 +278,13 @@
     <details>
       <summary>Удалить это изделие из анализа</summary>
       <label class="check-label">
-        <input type="checkbox" [(ngModel)]="confirmDelete" />
+        <input tuiCheckbox type="checkbox" [(ngModel)]="confirmDelete" />
         Удалить изделие и его порядок операций. Отменить удаление будет нельзя.
       </label>
       <button
+        tuiButton
+        size="m"
+        appearance="secondary-grayscale"
         class="button"
         [disabled]="!confirmDelete || !loaded() || !store.writable()"
         (click)="remove()"

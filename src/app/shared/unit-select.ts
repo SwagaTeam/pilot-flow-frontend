@@ -1,5 +1,8 @@
 import { Component, input, model, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TuiInput, TuiDataList } from '@taiga-ui/core';
+import { TuiSelect, TuiChevron } from '@taiga-ui/kit';
+import { ChoiceLabel } from './choice-label';
 
 export const productionUnits = [
   { code: 'piece', label: 'Штуки' },
@@ -10,36 +13,54 @@ export const productionUnits = [
 
 @Component({
   selector: 'pf-unit-select',
-  imports: [FormsModule],
+  imports: [FormsModule, TuiInput, TuiDataList, TuiSelect, TuiChevron, ChoiceLabel],
   template: `<label
       >{{ label() }}
-      <select
-        [ngModel]="custom() || unknownUnit() ? 'custom' : value()"
-        (ngModelChange)="select($event)"
-        [ngModelOptions]="{ standalone: true }"
+      <tui-textfield
+        tuiChevron
+        tuiTextfieldSize="m"
+        [tuiTextfieldCleaner]="false"
+        [stringify]="choices | choiceLabel"
       >
-        <option [ngValue]="null">Выберите единицу</option>
-        @for (unit of units; track unit.code) {
-          <option [value]="unit.code">{{ unit.label }}</option>
-        }
-        <option value="custom">Другая единица…</option>
-      </select>
+        <input
+          tuiSelect
+          placeholder="Выберите единицу"
+          [disabled]="disabled()"
+          [ngModel]="custom() || unknownUnit() ? 'custom' : value()"
+          (ngModelChange)="select($event)"
+          [ngModelOptions]="{ standalone: true }"
+        />
+        <tui-data-list *tuiDropdown>
+          @for (choice of choices; track $index) {
+            <button tuiOption type="button" [value]="choice.value">{{ choice.label }}</button>
+          }
+        </tui-data-list>
+      </tui-textfield>
     </label>
     @if (custom() || unknownUnit()) {
       <label class="section"
-        >Название другой единицы<input
-          maxlength="30"
-          [ngModel]="value()"
-          (ngModelChange)="value.set($event || null)"
-          [ngModelOptions]="{ standalone: true }"
-          placeholder="Например: комплект"
-      /></label>
+        >Название другой единицы<tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false"
+          ><input
+            tuiInput
+            [disabled]="disabled()"
+            maxlength="30"
+            [ngModel]="value()"
+            (ngModelChange)="value.set($event || null)"
+            [ngModelOptions]="{ standalone: true }"
+            placeholder="Например: комплект" /></tui-textfield
+      ></label>
     }`,
 })
 export class UnitSelect {
   readonly value = model<string | null>(null);
   readonly label = input('Единица измерения');
   readonly units = productionUnits;
+  readonly disabled = input(false);
+  readonly choices = [
+    { value: null, label: 'Единица не указана' },
+    ...productionUnits.map((unit) => ({ value: unit.code, label: unit.label })),
+    { value: 'custom', label: 'Другая единица…' },
+  ];
   readonly custom = signal(false);
   unknownUnit(): boolean {
     return !!this.value() && !this.units.some((unit) => unit.code === this.value());

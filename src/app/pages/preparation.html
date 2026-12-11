@@ -20,21 +20,29 @@
       <div class="form-grid">
         <label>
           Название предприятия
-          <input
-            name="enterprise"
-            [(ngModel)]="draft.enterpriseName"
-            maxlength="300"
-            placeholder="Например: Завод «Север»"
-          />
+          <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+            <input
+              tuiInput
+              [disabled]="!store.writable()"
+              name="enterprise"
+              [(ngModel)]="draft.enterpriseName"
+              maxlength="300"
+              placeholder="Например: Завод «Север»"
+            />
+          </tui-textfield>
         </label>
         <label>
           Дата начала пилотного проекта
-          <input
-            type="date"
-            name="projectStartDate"
-            [(ngModel)]="draft.projectStartDate"
-            (ngModelChange)="draft.projectStartDate = $event || null"
-          />
+          <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+            <input
+              tuiInput
+              [disabled]="!store.writable()"
+              type="date"
+              name="projectStartDate"
+              [(ngModel)]="draft.projectStartDate"
+              (ngModelChange)="draft.projectStartDate = $event || null"
+            />
+          </tui-textfield>
           <small>От этой даты зависят периоды финансовых данных и трудоёмкости.</small>
         </label>
       </div>
@@ -51,28 +59,39 @@
       <div class="form-grid">
         <label>
           Общая выручка предприятия, руб.
-          <input
-            name="revenue"
-            inputmode="decimal"
-            pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-            [(ngModel)]="draft.totalRevenue"
-            (ngModelChange)="draft.totalRevenue = $event || null"
-            placeholder="Например: 400 000 000"
-          />
+          <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+            <input
+              tuiInput
+              [disabled]="!store.writable()"
+              name="revenue"
+              inputmode="decimal"
+              pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+              [(ngModel)]="draft.totalRevenue"
+              (ngModelChange)="draft.totalRevenue = $event || null"
+              placeholder="Например: 400 000 000"
+            />
+          </tui-textfield>
           <small>За 12 месяцев, включая продукцию, которая не участвует в сравнении.</small>
         </label>
         <label>
           По каким данным ведётся учёт
-          <input
-            name="basis"
-            [(ngModel)]="draft.accountingBasis"
-            placeholder="Например: управленческий учёт предприятия"
-          />
+          <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+            <input
+              tuiInput
+              [disabled]="!store.writable()"
+              name="basis"
+              [(ngModel)]="draft.accountingBasis"
+              placeholder="Например: управленческий учёт предприятия"
+            />
+          </tui-textfield>
           <small>Используйте одно основание учёта для всех изделий.</small>
         </label>
       </div>
       <div class="inline-action">
         <button
+          tuiButton
+          size="m"
+          appearance="secondary-grayscale"
           type="button"
           data-changes
           class="button"
@@ -88,21 +107,29 @@
           <div class="field">
             <span>{{ period.label }}</span>
             <div class="date-range">
-              <input
-                type="date"
-                [name]="period.key + 'Start'"
-                [attr.aria-label]="period.label + ': начало'"
-                [ngModel]="draft[period.key]?.start"
-                (ngModelChange)="setDate(period.key, 'start', $event)"
-              />
+              <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                <input
+                  tuiInput
+                  [disabled]="!store.writable()"
+                  type="date"
+                  [name]="period.key + 'Start'"
+                  [attr.aria-label]="period.label + ': начало'"
+                  [ngModel]="draft[period.key]?.start"
+                  (ngModelChange)="setDate(period.key, 'start', $event)"
+                />
+              </tui-textfield>
               <span>—</span>
-              <input
-                type="date"
-                [name]="period.key + 'End'"
-                [attr.aria-label]="period.label + ': окончание'"
-                [ngModel]="draft[period.key]?.end"
-                (ngModelChange)="setDate(period.key, 'end', $event)"
-              />
+              <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                <input
+                  tuiInput
+                  [disabled]="!store.writable()"
+                  type="date"
+                  [name]="period.key + 'End'"
+                  [attr.aria-label]="period.label + ': окончание'"
+                  [ngModel]="draft[period.key]?.end"
+                  (ngModelChange)="setDate(period.key, 'end', $event)"
+                />
+              </tui-textfield>
             </div>
             <small>{{ period.hint }}</small>
           </div>
@@ -121,17 +148,28 @@
       </div>
       <p>Эти сведения можно дополнить после заполнения листа «Продукция и выручка».</p>
       <label class="check-label">
-        <input type="checkbox" name="complete" [(ngModel)]="draft.nomenclatureComplete" />
+        <input
+          tuiCheckbox
+          [disabled]="!store.writable()"
+          type="checkbox"
+          name="complete"
+          [(ngModel)]="draft.nomenclatureComplete"
+        />
         В анализ внесена вся продукция предприятия
       </label>
       <label>
         Если часть выручки не распределена — объясните почему
-        <textarea
-          name="remainder"
-          rows="2"
-          [(ngModel)]="draft.remainderExplanation"
-          placeholder="Например: отдельно учтены услуги по ремонту"
-        ></textarea>
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <textarea
+            tuiTextarea
+            [minRows]="3"
+            [disabled]="!store.writable()"
+            name="remainder"
+            rows="2"
+            [(ngModel)]="draft.remainderExplanation"
+            placeholder="Например: отдельно учтены услуги по ремонту"
+          ></textarea>
+        </tui-textfield>
       </label>
       <pf-evidence-editor
         [evidence]="draft.completenessEvidence"
@@ -143,68 +181,117 @@
       <div class="form-grid">
         <label>
           Название этой работы
-          <input required name="title" [(ngModel)]="draft.title" />
+          <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+            <input
+              tuiInput
+              [disabled]="!store.writable()"
+              required
+              name="title"
+              [(ngModel)]="draft.title"
+            />
+          </tui-textfield>
         </label>
         <label>
           Регион
-          <input name="region" [(ngModel)]="draft.region" />
+          <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+            <input
+              tuiInput
+              [disabled]="!store.writable()"
+              name="region"
+              [(ngModel)]="draft.region"
+            />
+          </tui-textfield>
         </label>
         <label>
           Вид деятельности
-          <input name="activity" [(ngModel)]="draft.activity" />
+          <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+            <input
+              tuiInput
+              [disabled]="!store.writable()"
+              name="activity"
+              [(ngModel)]="draft.activity"
+            />
+          </tui-textfield>
         </label>
         <label>
           ИНН предприятия
-          <input
-            name="inn"
-            [(ngModel)]="draft.enterpriseInn"
-            (ngModelChange)="draft.enterpriseInn = $event || null"
-            pattern="([0-9]{10}|[0-9]{12})"
-          />
+          <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+            <input
+              tuiInput
+              [disabled]="!store.writable()"
+              name="inn"
+              [(ngModel)]="draft.enterpriseInn"
+              (ngModelChange)="draft.enterpriseInn = $event || null"
+              pattern="([0-9]{10}|[0-9]{12})"
+            />
+          </tui-textfield>
         </label>
       </div>
       <h2>Кто участвует в выборе потока</h2>
       <div class="table-scroll">
-        <table>
+        <table tuiTable size="m">
           <thead>
             <tr>
-              <th>Роль</th>
-              <th>ФИО</th>
-              <th>Должность</th>
-              <th>Действие</th>
+              <th tuiTh>Роль</th>
+              <th tuiTh>ФИО</th>
+              <th tuiTh>Должность</th>
+              <th tuiTh>Действие</th>
             </tr>
           </thead>
           <tbody>
             @for (person of draft.participants; track $index; let index = $index) {
               <tr>
-                <td>
-                  <select
-                    [name]="'role' + index"
-                    [(ngModel)]="person.role"
-                    aria-label="Роль участника"
+                <td tuiTd>
+                  <tui-textfield
+                    tuiChevron
+                    tuiTextfieldSize="m"
+                    [tuiTextfieldCleaner]="false"
+                    [stringify]="participantRoles | choiceLabel"
                   >
-                    <option value="operator">Вводит данные</option>
-                    <option value="protocolPreparer">Составляет протокол</option>
-                    <option value="decisionMaker">Принимает решение</option>
-                    <option value="specialist">Специалист</option>
-                  </select>
+                    <input
+                      tuiSelect
+                      [disabled]="!store.writable()"
+                      [name]="'role' + index"
+                      [(ngModel)]="person.role"
+                      aria-label="Роль участника"
+                      placeholder="Выберите значение"
+                    />
+                    <tui-data-list *tuiDropdown>
+                      @for (choice of participantRoles; track $index) {
+                        <button tuiOption type="button" [value]="choice.value">
+                          {{ choice.label }}
+                        </button>
+                      }
+                    </tui-data-list>
+                  </tui-textfield>
                 </td>
-                <td>
-                  <input
-                    [name]="'name' + index"
-                    [(ngModel)]="person.fullName"
-                    aria-label="ФИО участника"
-                  />
+                <td tuiTd>
+                  <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                    <input
+                      tuiInput
+                      [disabled]="!store.writable()"
+                      [name]="'name' + index"
+                      [(ngModel)]="person.fullName"
+                      aria-label="ФИО участника"
+                    />
+                  </tui-textfield>
                 </td>
-                <td>
-                  <input
-                    [name]="'position' + index"
-                    [(ngModel)]="person.position"
-                    aria-label="Должность участника"
-                  />
+                <td tuiTd>
+                  <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                    <input
+                      tuiInput
+                      [disabled]="!store.writable()"
+                      [name]="'position' + index"
+                      [(ngModel)]="person.position"
+                      aria-label="Должность участника"
+                    />
+                  </tui-textfield>
                 </td>
-                <td>
+                <td tuiTd>
                   <button
+                    tuiButton
+                    size="s"
+                    appearance="flat"
                     type="button"
                     data-changes
                     class="text-button"
@@ -215,12 +302,15 @@
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="4">Участники пока не указаны.</td></tr>
+              <tr><td tuiTd colspan="4">Участники пока не указаны.</td></tr>
             }
           </tbody>
         </table>
       </div>
       <button
+        tuiButton
+        size="m"
+        appearance="secondary-grayscale"
         type="button"
         data-changes
         class="button"
@@ -230,16 +320,38 @@
       </button>
       <label class="section">
         Выводы по группам продукции
-        <textarea name="familyConclusions" [(ngModel)]="draft.familyConclusions"></textarea>
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <textarea
+            tuiTextarea
+            [minRows]="3"
+            [disabled]="!store.writable()"
+            name="familyConclusions"
+            [(ngModel)]="draft.familyConclusions"
+          ></textarea>
+        </tui-textfield>
       </label>
       <label class="section">
         Выводы по сравнению потоков
-        <textarea name="rankingConclusions" [(ngModel)]="draft.rankingConclusions"></textarea>
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <textarea
+            tuiTextarea
+            [minRows]="3"
+            [disabled]="!store.writable()"
+            name="rankingConclusions"
+            [(ngModel)]="draft.rankingConclusions"
+          ></textarea>
+        </tui-textfield>
       </label>
     </details>
     <div class="page-actions">
       <span class="muted">Можно сохранить уже известные данные и дополнить их позже.</span>
-      <button class="primary" [disabled]="form.invalid || !store.writable()">
+      <button
+        tuiButton
+        size="m"
+        appearance="primary"
+        class="primary"
+        [disabled]="form.invalid || !store.writable()"
+      >
         {{ store.saving() ? 'Сохраняем…' : 'Сохранить и перейти к продукции →' }}
       </button>
     </div>

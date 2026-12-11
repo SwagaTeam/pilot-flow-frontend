@@ -1,9 +1,12 @@
+import { TuiNotification, TuiButton, TuiIcon } from '@taiga-ui/core';
+import { TuiButtonLoading } from '@taiga-ui/kit';
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthSession } from '../core/session';
 
 @Component({
   selector: 'pf-login',
+  imports: [TuiNotification, TuiButton, TuiIcon, TuiButtonLoading],
   templateUrl: './login.html',
 })
 export class LoginPage {

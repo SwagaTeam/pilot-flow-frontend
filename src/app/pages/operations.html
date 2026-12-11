@@ -10,29 +10,62 @@
         <div class="form-grid">
           <label>
             Название
-            <input name="name" required maxlength="300" [(ngModel)]="draft.name" />
+            <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+              <input
+                tuiInput
+                [disabled]="!store.writable()"
+                name="name"
+                required
+                maxlength="300"
+                [(ngModel)]="draft.name"
+              />
+            </tui-textfield>
           </label>
           <label>
             Вид
-            <select name="kind" [(ngModel)]="draft.kind">
-              <option value="operation">Операция</option>
-              <option value="equipment">Оборудование</option>
-              <option value="workplace">Рабочее место</option>
-              <option value="section">Участок</option>
-            </select>
+            <tui-textfield
+              tuiChevron
+              tuiTextfieldSize="m"
+              [tuiTextfieldCleaner]="false"
+              [stringify]="operationKinds | choiceLabel"
+            >
+              <input
+                tuiSelect
+                [disabled]="!store.writable()"
+                name="kind"
+                [(ngModel)]="draft.kind"
+                placeholder="Выберите значение"
+              />
+              <tui-data-list *tuiDropdown>
+                @for (choice of operationKinds; track $index) {
+                  <button tuiOption type="button" [value]="choice.value">{{ choice.label }}</button>
+                }
+              </tui-data-list>
+            </tui-textfield>
           </label>
           <label>
             Рабочее место
-            <input name="workplace" [(ngModel)]="draft.workplaceName" />
+            <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+              <input
+                tuiInput
+                [disabled]="!store.writable()"
+                name="workplace"
+                [(ngModel)]="draft.workplaceName"
+              />
+            </tui-textfield>
           </label>
           <label>
             Доля операций, объединённых в группу, %
-            <input
-              name="coverage"
-              inputmode="decimal"
-              [(ngModel)]="draft.aggregationCoveragePercent"
-              (ngModelChange)="draft.aggregationCoveragePercent = $event || null"
-            />
+            <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+              <input
+                tuiInput
+                [disabled]="!store.writable()"
+                name="coverage"
+                inputmode="decimal"
+                [(ngModel)]="draft.aggregationCoveragePercent"
+                (ngModelChange)="draft.aggregationCoveragePercent = $event || null"
+              />
+            </tui-textfield>
           </label>
         </div>
         <pf-evidence-editor
@@ -41,7 +74,13 @@
         />
         <div class="page-actions">
           <a routerLink="/operations">Отмена</a>
-          <button class="primary" [disabled]="form.invalid || !store.writable()">
+          <button
+            tuiButton
+            size="m"
+            appearance="primary"
+            class="primary"
+            [disabled]="form.invalid || !store.writable()"
+          >
             Сохранить операцию
           </button>
         </div>
@@ -52,37 +91,46 @@
         <summary>Удаление операции</summary>
         <p>Сначала удалите ссылки на операцию из маршрутов продукции и семейств.</p>
         <label class="check-label">
-          <input type="checkbox" [(ngModel)]="confirmDelete" />
+          <input tuiCheckbox type="checkbox" [(ngModel)]="confirmDelete" />
           Подтверждаю удаление операции
         </label>
-        <button class="button" [disabled]="!confirmDelete || !store.writable()" (click)="remove()">
+        <button
+          tuiButton
+          size="m"
+          appearance="secondary-grayscale"
+          class="button"
+          [disabled]="!confirmDelete || !store.writable()"
+          (click)="remove()"
+        >
           Удалить операцию
         </button>
       </details>
     }
   }
 } @else {
-  <a class="button primary" routerLink="/operations/new">Добавить операцию</a>
+  <a tuiButton size="m" appearance="primary" class="button primary" routerLink="/operations/new">
+    Добавить операцию
+  </a>
   <div class="table-scroll">
-    <table>
+    <table tuiTable size="m">
       <thead>
         <tr>
-          <th>Название</th>
-          <th>Вид</th>
-          <th>Рабочее место</th>
-          <th></th>
+          <th tuiTh>Название</th>
+          <th tuiTh>Вид</th>
+          <th tuiTh>Рабочее место</th>
+          <th tuiTh></th>
         </tr>
       </thead>
       <tbody>
         @for (operation of store.operations(); track operation.id) {
           <tr>
-            <td>{{ operation.data.name }}</td>
-            <td>{{ kinds[operation.data.kind] }}</td>
-            <td>{{ operation.data.workplaceName }}</td>
-            <td><a [routerLink]="['/operations', operation.id]">Изменить</a></td>
+            <td tuiTd>{{ operation.data.name }}</td>
+            <td tuiTd>{{ kinds[operation.data.kind] }}</td>
+            <td tuiTd>{{ operation.data.workplaceName }}</td>
+            <td tuiTd><a [routerLink]="['/operations', operation.id]">Изменить</a></td>
           </tr>
         } @empty {
-          <tr><td colspan="4">Операции пока не добавлены.</td></tr>
+          <tr><td tuiTd colspan="4">Операции пока не добавлены.</td></tr>
         }
       </tbody>
     </table>
@@ -92,6 +140,8 @@
 @if (!id) {
   <div class="page-actions">
     <a routerLink="/products">← К продукции и выручке</a>
-    <a class="button primary" routerLink="/routes">Далее: порядок изготовления →</a>
+    <a tuiButton size="m" appearance="primary" class="button primary" routerLink="/routes">
+      Далее: порядок изготовления →
+    </a>
   </div>
 }

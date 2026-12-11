@@ -1,3 +1,6 @@
+import { TuiInput, TuiNotification, TuiCheckbox, TuiButton } from '@taiga-ui/core';
+import { TuiTable } from '@taiga-ui/addon-table';
+import { TuiTextarea, TuiBadge } from '@taiga-ui/kit';
 import { EditForm } from '../shared/edit-form';
 import { RouteEditor } from '../shared/route-editor';
 import { Issues } from '../shared/ui';
@@ -14,6 +17,13 @@ import { DecimalPipe } from '../shared/format';
 @Component({
   selector: 'pf-families',
   imports: [
+    TuiInput,
+    TuiNotification,
+    TuiCheckbox,
+    TuiButton,
+    TuiTable,
+    TuiTextarea,
+    TuiBadge,
     EditForm,
     RouteEditor,
     Issues,

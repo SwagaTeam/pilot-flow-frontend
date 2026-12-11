@@ -1,3 +1,7 @@
+import { TuiInput, TuiDataList, TuiButton, TuiCheckbox } from '@taiga-ui/core';
+import { TuiSelect, TuiChevron } from '@taiga-ui/kit';
+import { ChoiceLabel } from '../shared/choice-label';
+import { TuiTable } from '@taiga-ui/addon-table';
 import { DecimalInput } from '../shared/decimal-input';
 import { EditForm } from '../shared/edit-form';
 import { Component, inject, signal } from '@angular/core';
@@ -11,10 +15,43 @@ import { PageHeading } from '../shared/ui';
 
 @Component({
   selector: 'pf-operations',
-  imports: [DecimalInput, EditForm, FormsModule, RouterLink, EvidenceEditor, PageHeading],
+  imports: [
+    TuiInput,
+    TuiDataList,
+    TuiButton,
+    TuiCheckbox,
+    TuiSelect,
+    TuiChevron,
+    ChoiceLabel,
+    TuiTable,
+    DecimalInput,
+    EditForm,
+    FormsModule,
+    RouterLink,
+    EvidenceEditor,
+    PageHeading,
+  ],
   templateUrl: './operations.html',
 })
 export class OperationsPage {
+  readonly operationKinds = [
+    {
+      value: 'operation',
+      label: 'Операция',
+    },
+    {
+      value: 'equipment',
+      label: 'Оборудование',
+    },
+    {
+      value: 'workplace',
+      label: 'Рабочее место',
+    },
+    {
+      value: 'section',
+      label: 'Участок',
+    },
+  ] as const;
   readonly store = inject(AnalysisStore);
   private readonly router = inject(Router);
   readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id');

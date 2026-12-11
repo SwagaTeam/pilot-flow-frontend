@@ -1,0 +1,144 @@
+/* Brand and typography are defined once; Taiga components consume these tokens. */
+:root,
+body,
+tui-root {
+  --tui-typography-family-text: 'Segoe UI', Arial, sans-serif;
+  --tui-typography-family-display: 'Segoe UI', Arial, sans-serif;
+  --tui-background-accent-1: #235B45;
+  --tui-background-accent-1-hover: #1c4937;
+  --tui-background-accent-1-pressed: #15382a;
+  --tui-text-action: #235B45;
+  --tui-text-primary: #192521;
+  --tui-text-secondary: #5c6e67;
+  --tui-background-base: #ffffff;
+  --tui-background-neutral-1: #f3f7f5;
+  --tui-background-neutral-2: #e7efe9;
+  --tui-border-normal: #d8e4dd;
+  --tui-status-info: #235B45;
+  --tui-status-info-pale: #e8f3ef;
+  --tui-radius-m: 0.5rem;
+  --tui-radius-l: 0.75rem;
+  --ink: var(--tui-text-primary);
+  --muted: var(--tui-text-secondary);
+  --line: var(--tui-border-normal);
+  --table-head: var(--tui-background-neutral-1);
+  color-scheme: light;
+  color: var(--tui-text-primary);
+  font-family: var(--tui-typography-family-text);
+  font-size: 16px;
+  line-height: 1.5;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-inline-size: 320px;
+  background: var(--tui-background-base);
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+button,
+a {
+  touch-action: manipulation;
+}
+a {
+  color: var(--tui-text-action);
+  text-underline-offset: 3px;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+h1,
+h2,
+h3,
+p {
+  margin-block-start: 0;
+}
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+  font-weight: 650;
+}
+h2 {
+  font-size: 1.125rem;
+  line-height: 1.4;
+  font-weight: 600;
+  margin-block: 1.75rem 1rem;
+}
+h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+p {
+  line-height: 1.6;
+}
+strong {
+  font-weight: 600;
+}
+small,
+.muted {
+  color: var(--tui-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+small {
+  display: block;
+}
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+label,
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+label small {
+  font-weight: 400;
+}
+tui-textfield {
+  min-inline-size: 0;
+}
+input[inputmode='decimal'] {
+  font-variant-numeric: tabular-nums;
+}
+.check-label {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0.625rem;
+  margin-block: 1rem;
+}
+.check-label input {
+  flex-shrink: 0;
+  margin-block-start: 0.125rem;
+}
+.sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip-link {
+  position: fixed;
+  inset-block-start: -100px;
+  inset-inline-start: 1rem;
+  z-index: 100;
+  background: var(--tui-background-base);
+  padding: 1rem;
+}
+.skip-link:focus {
+  inset-block-start: 0.5rem;
+}

@@ -1,7 +1,7 @@
 @if (id) {
   <a class="back-link" routerLink="/routes">← Порядок изготовления продукции</a>
   <pf-page-heading title="Порядок изготовления изделия" [subtitle]="store.productName(id)" />
-  <div class="callout">
+  <div tuiNotification size="m" appearance="info" class="callout">
     <strong>Порядок и повторения операций имеют значение</strong>
     <p>
       Укажите рабочее место и длительность каждого вхождения. Одна операция может встречаться
@@ -18,7 +18,15 @@
         />
         <div class="page-actions">
           <a routerLink="/routes">Отмена</a>
-          <button class="primary" [disabled]="!store.writable()">Сохранить маршрут</button>
+          <button
+            tuiButton
+            size="m"
+            appearance="primary"
+            class="primary"
+            [disabled]="!store.writable()"
+          >
+            Сохранить маршрут
+          </button>
         </div>
       </fieldset>
     </form>
@@ -31,28 +39,28 @@
     subtitle="Для каждого изделия укажите, какие операции выполняются и в каком порядке. Например: резка → сварка → окраска."
   />
   <div class="table-scroll">
-    <table>
+    <table tuiTable size="m">
       <thead>
         <tr>
-          <th>Продукция</th>
-          <th>Группа продукции</th>
-          <th>Время маршрута, ч</th>
-          <th>Календарные дни</th>
-          <th></th>
+          <th tuiTh>Продукция</th>
+          <th tuiTh>Группа продукции</th>
+          <th tuiTh>Время маршрута, ч</th>
+          <th tuiTh>Календарные дни</th>
+          <th tuiTh></th>
         </tr>
       </thead>
       <tbody>
         @for (product of store.products(); track product.id) {
           <tr>
-            <td>{{ product.data.name }}</td>
-            <td>{{ store.familyOf(product.id)?.data?.name || 'Не назначено' }}</td>
-            <td>{{ duration(product.id) | decimal }}</td>
-            <td>{{ product.data.calendarDurationDays | decimal }}</td>
-            <td><a [routerLink]="['/routes', product.id]">Заполнить операции</a></td>
+            <td tuiTd>{{ product.data.name }}</td>
+            <td tuiTd>{{ store.familyOf(product.id)?.data?.name || 'Не назначено' }}</td>
+            <td tuiTd>{{ duration(product.id) | decimal }}</td>
+            <td tuiTd>{{ product.data.calendarDurationDays | decimal }}</td>
+            <td tuiTd><a [routerLink]="['/routes', product.id]">Заполнить операции</a></td>
           </tr>
         } @empty {
           <tr>
-            <td colspan="5">
+            <td tuiTd colspan="5">
               Сначала
               <a routerLink="/products/new">добавьте продукцию</a>
               .
@@ -66,18 +74,18 @@
   <details>
     <summary>Справочник операций · {{ store.operations().length }}</summary>
     <div class="table-scroll">
-      <table>
+      <table tuiTable size="m">
         <thead>
           <tr>
-            <th>Операция</th>
-            <th>Рабочее место</th>
+            <th tuiTh>Операция</th>
+            <th tuiTh>Рабочее место</th>
           </tr>
         </thead>
         <tbody>
           @for (operation of store.operations(); track operation.id) {
             <tr>
-              <td>{{ operation.data.name }}</td>
-              <td>{{ operation.data.workplaceName || 'Не указано' }}</td>
+              <td tuiTd>{{ operation.data.name }}</td>
+              <td tuiTd>{{ operation.data.workplaceName || 'Не указано' }}</td>
             </tr>
           }
         </tbody>
@@ -86,17 +94,31 @@
     <form class="toolbar" #opForm="ngForm" (ngSubmit)="addOperation()">
       <label>
         Новая операция
-        <input name="operationName" required [(ngModel)]="operationName" />
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <input tuiInput name="operationName" required [(ngModel)]="operationName" />
+        </tui-textfield>
       </label>
       <label>
         Рабочее место
-        <input name="workplace" [(ngModel)]="workplace" />
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <input tuiInput name="workplace" [(ngModel)]="workplace" />
+        </tui-textfield>
       </label>
-      <button class="button" [disabled]="!store.writable() || opForm.invalid">Добавить</button>
+      <button
+        tuiButton
+        size="m"
+        appearance="secondary-grayscale"
+        class="button"
+        [disabled]="!store.writable() || opForm.invalid"
+      >
+        Добавить
+      </button>
     </form>
   </details>
   <div class="page-actions">
     <a class="text-button" routerLink="/matrix/operations">Матрица операций</a>
-    <a class="button primary" routerLink="/families">Далее: группы продукции →</a>
+    <a tuiButton size="m" appearance="primary" class="button primary" routerLink="/families">
+      Далее: группы продукции →
+    </a>
   </div>
 }

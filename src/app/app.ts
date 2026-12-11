@@ -1,16 +1,25 @@
 import {
+  TuiButton,
+  TuiNotification,
+  TuiRoot,
+  TuiIcon,
+  TuiLoader,
+  TuiDialogService,
+} from '@taiga-ui/core';
+import { TuiBadge, TuiTabs, TUI_CONFIRM } from '@taiga-ui/kit';
+import { TuiAsideComponent, TuiAsideItemDirective } from '@taiga-ui/layout';
+import {
   Component,
-  ElementRef,
+  DestroyRef,
   HostListener,
-  afterRenderEffect,
   computed,
   effect,
   inject,
   signal,
-  viewChild,
+  untracked,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AnalysisStore } from './core/store';
 import { UnsavedChanges } from './core/unsaved-changes';
@@ -19,7 +28,22 @@ import { Issues } from './shared/ui';
 
 @Component({
   selector: 'pf-root',
-  imports: [RouterOutlet, RouterLink, DatePipe, Issues],
+  imports: [
+    TuiButton,
+    TuiNotification,
+    TuiRoot,
+    TuiIcon,
+    TuiLoader,
+    TuiBadge,
+    TuiTabs,
+    TuiAsideItemDirective,
+    TuiAsideComponent,
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    DatePipe,
+    Issues,
+  ],
   templateUrl: './app.html',
 })
 export class App {
@@ -32,7 +56,14 @@ export class App {
   readonly session = this.store.api.session;
   private hadSession = false;
   readonly step = computed(() => stepForUrl(this.url()));
-  private readonly leaveDialog = viewChild<ElementRef<HTMLDialogElement>>('leaveDialog');
+  private readonly dialogs = inject(TuiDialogService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly sectionIndex = computed(() =>
+    Math.max(
+      0,
+      this.step()?.sections.findIndex((section) => this.activeSection(section.path)) ?? 0,
+    ),
+  );
 
   constructor() {
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
@@ -42,10 +73,28 @@ export class App {
         if (event.urlAfterRedirects.startsWith('/connection')) this.store.notice.set('');
       }
     });
-    afterRenderEffect(() => {
-      const dialog = this.leaveDialog()?.nativeElement;
-      if (this.changes.asking() && dialog && !dialog.open) dialog.showModal();
-      if (!this.changes.asking() && dialog?.open) dialog.close();
+    effect(() => {
+      if (!this.changes.asking()) return;
+      untracked(() =>
+        this.dialogs
+          .open<boolean>(TUI_CONFIRM, {
+            label: 'На листе есть несохранённые изменения',
+            size: 's',
+            data: {
+              content:
+                'Останьтесь и сохраните данные. Если уйти сейчас, введённые изменения пропадут.',
+              yes: 'Остаться на листе',
+              no: 'Уйти без сохранения',
+            },
+          })
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: (stay) => this.changes.choose(!stay),
+            complete: () => {
+              if (this.changes.asking()) this.changes.choose(false);
+            },
+          }),
+      );
     });
     effect(() => {
       const authenticated = this.session.authenticated();
