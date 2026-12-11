@@ -1,5 +1,4 @@
 node_modules
 dist
 .angular
-public/demo-responses.json
-src/app/core/models.ts
+src/testing/contract-examples.json

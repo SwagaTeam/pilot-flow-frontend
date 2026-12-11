@@ -9,9 +9,9 @@ export type Evidence = {
   source: string | null;
   basis: string | null;
   period: {
-  start: string;
-  end: string;
-} | null;
+    start: string;
+    end: string;
+  } | null;
   assessedOn: string | null;
   missingReason: string | null;
 };
@@ -23,7 +23,7 @@ export type Person = {
 
 export type Issue = {
   code: string;
-  severity: "error" | "warning" | "info";
+  severity: 'error' | 'warning' | 'info';
   path: string;
   message: string;
   suggestion: string;
@@ -48,19 +48,19 @@ export type AnalysisInput = {
   activity: string | null;
   projectStartDate: string | null;
   financialPeriod: {
-  start: string;
-  end: string;
-} | null;
+    start: string;
+    end: string;
+  } | null;
   activitiesPeriod: {
-  start: string;
-  end: string;
-} | null;
+    start: string;
+    end: string;
+  } | null;
   forecastPeriod: {
-  start: string;
-  end: string;
-} | null;
+    start: string;
+    end: string;
+  } | null;
   totalRevenue: string | null;
-  currency: "RUB";
+  currency: 'RUB';
   accountingBasis: string | null;
   revenueEvidence: Evidence;
   remainderExplanation: string | null;
@@ -71,9 +71,9 @@ export type AnalysisInput = {
   familyConclusions: string | null;
   rankingConclusions: string | null;
   laborPeriod: {
-  start: string;
-  end: string;
-} | null;
+    start: string;
+    end: string;
+  } | null;
 };
 
 export type CreateAnalysis = {
@@ -92,7 +92,7 @@ export type Version = {
   analysisId: string;
   versionNumber: number;
   revision: number;
-  state: "draft" | "fixed";
+  state: 'draft' | 'fixed';
   rulesVersion: string;
   createdAt: string;
   data: AnalysisInput;
@@ -121,13 +121,13 @@ export type Product = {
   id: string;
   versionId: string;
   data: ProductInput;
-  completeness: "complete" | "incomplete";
+  completeness: 'complete' | 'incomplete';
   issues: Array<Issue>;
 };
 
 export type OperationInput = {
   name: string;
-  kind: "operation" | "equipment" | "workplace" | "section";
+  kind: 'operation' | 'equipment' | 'workplace' | 'section';
   aggregationCoveragePercent: string | null;
   aggregationEvidence: Evidence;
   workplaceName: string | null;
@@ -199,9 +199,9 @@ export type MetricsInput = {
   loadCapacity: string | null;
   loadUnit: string | null;
   loadEvidence: Evidence;
-  productionType: "largeSeries" | "mediumSeries" | "smallSeries" | "project" | null;
+  productionType: 'largeSeries' | 'mediumSeries' | 'smallSeries' | 'project' | null;
   productionTypeEvidence: Evidence;
-  laborMode: "manual" | "calculated";
+  laborMode: 'manual' | 'calculated';
   laborHoursPerUnit: string | null;
   directLaborHours: string | null;
   outputQuantity: string | null;
@@ -212,11 +212,11 @@ export type MetricsInput = {
 };
 
 export type CriterionScore = {
-  criterion: "revenueShare" | "margin" | "salesGrowth" | "load" | "productionType" | "labor";
+  criterion: 'revenueShare' | 'margin' | 'salesGrowth' | 'load' | 'productionType' | 'labor';
   value: string | null;
   unit: string;
   score: string | null;
-  status: "complete" | "missing" | "provisional" | "notApplicable" | "unresolved";
+  status: 'complete' | 'missing' | 'provisional' | 'notApplicable' | 'unresolved';
   evidence: Evidence;
   issues: Array<Issue>;
   ruleCode: string;
@@ -231,7 +231,7 @@ export type FamilyEvaluation = {
   revenueSharePercent: string | null;
   marginPercent: string | null;
   maxCalendarDurationDays: string | null;
-  admission: "admitted" | "excluded" | "unknown";
+  admission: 'admitted' | 'excluded' | 'unknown';
   issues: Array<Issue>;
   scores: Array<CriterionScore>;
   knownScoreSum: string;
@@ -271,7 +271,7 @@ export type ProtocolInput = {
 
 export type SelectionInput = {
   familyId: string;
-  mode: "ranked" | "monoproduct" | "dominantProduct";
+  mode: 'ranked' | 'monoproduct' | 'dominantProduct';
   dominantProductId: string | null;
   justification: string | null;
   directBasisEvidence: Evidence;
@@ -296,7 +296,7 @@ export type FamilyMetrics = {
 };
 
 export type Snapshot = {
-  schemaVersion: "1.0";
+  schemaVersion: '1.0';
   version: Version;
   products: Array<Product>;
   operations: Array<Operation>;
@@ -333,12 +333,12 @@ export type ProtocolPreview = {
 export type RulePolicy = {
   code: string;
   description: string;
-  status: "source" | "proposed" | "unresolved";
+  status: 'source' | 'proposed' | 'unresolved';
 };
 
 export type RuleSet = {
   version: string;
-  status: "proposed" | "approved";
+  status: 'proposed' | 'approved';
   source: string;
   policies: Array<RulePolicy>;
 };
@@ -410,7 +410,7 @@ export type ProductFinancialRow = {
 export type FamilyCycle = {
   familyId: string;
   cycleDifferencePercent: string | null;
-  status: "withinRecommendation" | "exceedsRecommendation" | "unknown";
+  status: 'withinRecommendation' | 'exceedsRecommendation' | 'unknown';
   issues: Array<Issue>;
 };
 
@@ -425,7 +425,7 @@ export type FamilyMatrix = {
 export type Participant = {
   fullName: string | null;
   position: string | null;
-  role: "operator" | "protocolPreparer" | "decisionMaker" | "specialist";
+  role: 'operator' | 'protocolPreparer' | 'decisionMaker' | 'specialist';
 };
 
 export type AssignmentOption = {
@@ -444,9 +444,9 @@ export type AssignmentOptions = {
 
 export type DirectSelectionOption = {
   familyId: string;
-  mode: "monoproduct" | "dominantProduct";
+  mode: 'monoproduct' | 'dominantProduct';
   dominantProductId: string | null;
-  status: "eligible" | "ineligible" | "unknown";
+  status: 'eligible' | 'ineligible' | 'unknown';
   issues: Array<Issue>;
 };
 
