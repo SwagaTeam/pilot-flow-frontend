@@ -1,4 +1,4 @@
-import { AnalysisInput, Evidence } from './models';
+import { AnalysisInput, Evidence, ProductInput } from './models';
 
 export function emptyEvidence(): Evidence {
   return {
@@ -7,6 +7,26 @@ export function emptyEvidence(): Evidence {
     period: null,
     assessedOn: null,
     missingReason: null,
+  };
+}
+
+export function emptyProduct(analysis: AnalysisInput): ProductInput {
+  return {
+    name: '',
+    unitCode: 'piece',
+    productCode: null,
+    salesVolume: null,
+    revenue: null,
+    rawMaterialCost: null,
+    calendarDurationDays: null,
+    durationStart: null,
+    durationEnd: null,
+    includesWaiting: null,
+    inProductionPlan: null,
+    isOther: false,
+    financialEvidence: { ...emptyEvidence(), period: structuredClone(analysis.financialPeriod) },
+    durationEvidence: emptyEvidence(),
+    planEvidence: { ...emptyEvidence(), period: structuredClone(analysis.activitiesPeriod) },
   };
 }
 
