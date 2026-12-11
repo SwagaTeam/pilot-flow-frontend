@@ -10,6 +10,7 @@
     "mock": "node mock-server.mjs",
     "format": "prettier --write src scripts angular.json package.json proxy.conf.cjs public/config.json tsconfig*.json README.md",
     "format:check": "prettier --check src scripts angular.json package.json proxy.conf.cjs public/config.json tsconfig*.json README.md",
+    "smoke:api": "node scripts/smoke-api.mjs",
     "start:local": "node scripts/start-local.mjs"
   },
   "engines": {
