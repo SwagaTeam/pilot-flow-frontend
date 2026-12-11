@@ -60,7 +60,7 @@ def publish(source, sha, base, check):
     try:
         extract(source, release, sha)
         release.chmod(0o755)
-        switch(base, release)
+        switch(base, release.relative_to(base))
         switched = True
         check(sha)
     except Exception:

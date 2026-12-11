@@ -1,6 +1,7 @@
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import tarfile
 import tempfile
@@ -34,6 +35,7 @@ class DeploymentTests(unittest.TestCase):
             (base / 'current').symlink_to('old')
             def check(sha):
                 self.assertEqual(SHA, sha)
+                self.assertFalse(Path(os.readlink(base / 'current')).is_absolute())
                 self.assertTrue((base / 'current/index.html').is_file())
                 self.assertEqual(0o755, (base / 'current').stat().st_mode & 0o777)
             receiver.publish(self.archive(), SHA, base, check)
