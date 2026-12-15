@@ -34,7 +34,7 @@ const fields = [
   {
     id: 'total',
     label: 'Итоговый балл',
-    help: 'Баллы по критериям: revenueShare, margin, salesGrowth, load, productionType, labor. Пропущенная оценка подставляется как 0.',
+    help: 'Здесь используются баллы по критериям. Расшифровка имён есть в подсказке «Как записывать формулы». При подсчёте суммы пропущенная оценка подставляется как 0.',
   },
 ] as const;
 
@@ -50,6 +50,20 @@ interface ScoringRuleVersion {
   selector: 'pf-scoring-admin',
   imports: [FormsModule, PageHeading, TuiButton, TuiTextarea],
   templateUrl: './scoring-admin.html',
+  styles: `
+    .formula-help pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .formula-variables {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 0.375rem 1rem;
+    }
+    .formula-variables dd {
+      margin: 0;
+    }
+  `,
 })
 export class ScoringAdminPage {
   private readonly api = inject(PilotApi);
