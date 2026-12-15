@@ -11,9 +11,10 @@ import { App } from './app/app';
 import { routes } from './app/app.routes';
 
 async function start(): Promise<void> {
-  const response = await fetch('/config.json');
+  const response = await fetch(new URL('config.json', document.baseURI));
   if (!response.ok) throw new Error('Не удалось загрузить конфигурацию приложения.');
   const config = { ...defaultConfig, ...(await response.json()) };
+  config.apiBaseUrl = new URL(config.apiBaseUrl, document.baseURI).href.replace(/\/$/, '');
   await bootstrapApplication(App, {
     providers: [
       provideTaiga({ mode: 'light', scrollbars: 'native' }),

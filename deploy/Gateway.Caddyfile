@@ -4,6 +4,16 @@
         Referrer-Policy no-referrer
         -Server
     }
+    redir /pilot-flow /pilot-flow/ 308
+    handle_path /pilot-flow/* {
+        @pilotFlowBackend path /api /api/* /health /health/*
+        handle @pilotFlowBackend {
+            reverse_proxy api:8080
+        }
+        handle {
+            reverse_proxy frontend:8080
+        }
+    }
     handle /auth/* {
         reverse_proxy keycloak:8080
     }

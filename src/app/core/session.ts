@@ -99,13 +99,17 @@ export class AuthSession {
     sessionStorage.removeItem(returnKey);
     this.authenticated.set(false);
     this.canEditScoring.set(false);
-    await this.identity.logout({ redirectUri: new URL('/login', location.origin).href });
+    await this.identity.logout({ redirectUri: new URL('login', document.baseURI).href });
   }
 
   private async initializeIdentity(): Promise<void> {
-    const current = location.pathname + location.search + location.hash;
+    const appBase = new URL(document.baseURI).pathname.replace(/\/$/, '');
+    const path = location.pathname.startsWith(appBase + '/')
+      ? location.pathname.slice(appBase.length)
+      : '/';
+    const current = path + location.search + location.hash;
     const requested = new URLSearchParams(location.search).get('returnUrl');
-    if (location.pathname === '/login' && requested) {
+    if (path === '/login' && requested) {
       sessionStorage.setItem(returnKey, safeReturnUrl(requested));
     } else if (!current.startsWith('/login') && current !== '/') {
       sessionStorage.setItem(returnKey, safeReturnUrl(current));
@@ -176,6 +180,6 @@ export class AuthSession {
     }
   }
   private callbackUrl(): string {
-    return new URL('/login/callback', location.origin).href;
+    return new URL('login/callback', document.baseURI).href;
   }
 }

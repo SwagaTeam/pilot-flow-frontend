@@ -150,11 +150,12 @@ OpenAPI копируется из backend согласованно; схемы d
 
 ## Production и CI/CD на VPS
 
-Сайт: https://wooden-chrysopal29118.my-vm.work. Caddy направляет `/api/*`,
-`/health/*`, `/swagger/*` в backend, `/auth/*` в Keycloak, остальные пути во
-frontend. API использует тот же origin. Gateway не сжимает API-ответы, чтобы
-не менять ETag для `If-Match`. Вход нового интерфейса использует Keycloak PKCE;
-параметры существующего клиента нужно применить по инструкции backend.
+Сайт: https://wooden-chrysopal29118.my-vm.work/pilot-flow/. Caddy перенаправляет
+запросы `/pilot-flow/api/*` и `/pilot-flow/health/*` в backend, а остальные
+пути под `/pilot-flow/` — во frontend. Keycloak остаётся на `/auth/*`.
+В клиенте `pilot-flow-api` настройте точные адреса возврата
+`/pilot-flow/login/callback` после входа и `/pilot-flow/login` после выхода.
+Для входа используется Authorization Code с PKCE S256.
 
 ### Автоматическая публикация
 

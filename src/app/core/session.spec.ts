@@ -67,6 +67,28 @@ describe('Keycloak SSO sessions', () => {
     await session.login();
     expect(session.returnUrl()).toBe('/operations');
   });
+  it('keeps the admin destination and uses prefixed Keycloak callbacks behind a shared gateway', async () => {
+    const previousUrl = location.href;
+    const base = document.createElement('base');
+    base.href = '/pilot-flow/';
+    document.head.prepend(base);
+    history.replaceState(null, '', '/pilot-flow/admin/scoring');
+    try {
+      await signedIn();
+      await session.login();
+      expect(identity.login).toHaveBeenCalledWith({
+        redirectUri: new URL('/pilot-flow/login/callback', location.origin).href,
+      });
+      expect(session.returnUrl()).toBe('/admin/scoring');
+      await session.logout();
+      expect(identity.logout).toHaveBeenCalledWith({
+        redirectUri: new URL('/pilot-flow/login', location.origin).href,
+      });
+    } finally {
+      base.remove();
+      history.replaceState(null, '', previousUrl);
+    }
+  });
   it('shares one token update across parallel API requests', async () => {
     await signedIn();
     let complete!: () => void;

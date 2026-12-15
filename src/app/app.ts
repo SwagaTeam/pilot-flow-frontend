@@ -50,7 +50,7 @@ export class App {
   readonly store = inject(AnalysisStore);
   readonly changes = inject(UnsavedChanges);
   readonly router = inject(Router);
-  readonly url = signal(location.pathname);
+  readonly url = signal(this.router.url);
   readonly menuOpen = signal(false);
   readonly steps = workbookSteps;
   readonly session = this.store.api.session;
