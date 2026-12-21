@@ -77,6 +77,17 @@ const remove = (path) => request('DELETE', path, undefined, 204);
 const anonymous = await fetch(`${api}/api/v1/me`);
 assert.equal(anonymous.status, 401);
 await get('/me');
+// Validate the real admin endpoint without publishing a new global rule set.
+const scoringPath = '/admin/scoring-rules';
+const activeRules = await get(scoringPath);
+const rejected = await request(
+  'PUT',
+  scoringPath,
+  { ...activeRules, formulas: { ...activeRules.formulas, load: 'unknownVariable' } },
+  422,
+);
+assert.ok(rejected.issues.some((issue) => issue.path === '/formulas/load'));
+assert.deepEqual(await get(scoringPath), activeRules);
 await get(`/rules/${example.version.rulesVersion}`);
 const analysis = await post('/analyses', {
   data: { ...example.version.data, title: `MVP smoke ${new Date().toISOString()}` },
