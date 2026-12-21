@@ -1,0 +1,59 @@
+.formula-help pre,
+.original code,
+.page-actions small {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.formula-variables {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.375rem 1rem;
+}
+.formula-variables dd {
+  margin: 0;
+}
+.formula-row {
+  display: grid;
+  grid-template-columns: minmax(13rem, 30%) minmax(0, 1fr);
+  gap: 0.625rem 2rem;
+  padding-block: 1.125rem;
+  border-block-start: 1px solid var(--line);
+}
+.formula-row small {
+  margin-block-start: 0.375rem;
+}
+textarea {
+  scroll-margin-block: 8rem;
+}
+.total {
+  border-block-start: 2px solid var(--tui-background-accent-1);
+}
+textarea[tuiTextarea],
+code {
+  font-family: Consolas, monospace;
+  font-size: 0.9375rem;
+}
+.original {
+  margin-block-start: 0.5rem;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 3px solid var(--line);
+}
+.original code {
+  display: block;
+}
+.field-error {
+  color: var(--tui-status-negative);
+}
+.variables,
+.review {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-block-start: 0.5rem;
+}
+@media (max-width: 1000px) {
+  .formula-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

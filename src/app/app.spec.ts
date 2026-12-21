@@ -92,8 +92,61 @@ describe('Pilot Flow route integration', () => {
     expect(fixture.nativeElement.querySelector('footer')).toBeNull();
   });
 
+  it('opens the base methodology from My analyses without selecting an analysis', async () => {
+    const session = {
+      authenticated: signal(true),
+      canEditScoring: signal(false),
+      problem: signal(''),
+      initialize: async () => undefined,
+    };
+    const get = vi.fn(async (path: string) => ({
+      data: readContractExample(examples, path),
+    }));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        { provide: AuthSession, useValue: session },
+        { provide: PilotApi, useValue: { session, get, all: async () => ({ data: [] }) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    fixture.detectChanges();
+    await router.navigateByUrl('/connection');
+    await fixture.whenStable();
+    await router.navigateByUrl('/rules');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(TestBed.inject(AnalysisStore).version()).toBeNull();
+    expect(TestBed.inject(AnalysisStore).error()).toBeNull();
+    expect(get).toHaveBeenCalledWith('/rules/fck-2026-mr11-v2');
+    expect(fixture.nativeElement.textContent).toContain('Показана базовая методика');
+    const table: HTMLTableElement = fixture.nativeElement.querySelector('pf-rules table');
+    expect(Array.from(table.tHead!.rows[0].cells, (cell) => cell.textContent.trim())).toEqual([
+      'Критерий',
+      'Условие',
+      'Баллы',
+    ]);
+    expect(table.tBodies).toHaveLength(6);
+    expect(Array.from(table.tBodies, (body) => body.rows.length)).toEqual([3, 3, 3, 3, 4, 3]);
+    for (const body of Array.from(table.tBodies)) {
+      expect(body.rows[0].cells[0].rowSpan).toBe(body.rows.length);
+      for (const row of Array.from(body.rows)) {
+        expect(row.querySelectorAll('td')).toHaveLength(2);
+        expect(row.lastElementChild?.textContent?.trim()).toMatch(/^\d(,5)?$/);
+      }
+    }
+    expect(fixture.nativeElement.querySelector('.example .sum dd').textContent).toContain(
+      '11 баллов',
+    );
+  });
+
   it('renders each workflow page with contract data, including deep links', async () => {
-    const session = { authenticated: signal(true), initialize: async () => undefined };
+    const session = {
+      authenticated: signal(true),
+      canEditScoring: signal(false),
+      initialize: async () => undefined,
+    };
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),

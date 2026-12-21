@@ -113,9 +113,18 @@
 .sidebar-bottom {
   margin-block-start: auto;
   display: grid;
-  gap: 1.25rem;
-  padding: 1.25rem 0.75rem 0;
+  gap: 0.5rem;
+  padding: 0.75rem 0.75rem 0;
   border-block-start: 1px solid var(--line);
+}
+@media (max-height: 780px) {
+  .app-shell > .sidebar[tuiNavigationAside] {
+    gap: 0.75rem;
+    padding-block: 0.75rem;
+  }
+  .step-link {
+    padding-block: 0.5rem;
+  }
 }
 .account {
   display: flex;
@@ -183,7 +192,7 @@
   color: var(--muted);
 }
 .save-state.pending {
-  color: var(--tui-status-warning);
+  color: #82530a;
 }
 .content {
   display: flex;

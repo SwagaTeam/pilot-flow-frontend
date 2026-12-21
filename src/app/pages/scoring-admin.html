@@ -1,23 +1,25 @@
 <pf-page-heading
   title="Формулы оценки"
-  subtitle="Настройте баллы по каждому критерию и формулу итогового балла."
+  subtitle="Изменения действуют для всех пользователей при создании анализа или новой версии. Уже созданные версии сохраняют прежние правила."
 />
-@if (loading()) {
+@if (!canEdit()) {
+  <div tuiNotification appearance="warning" size="m" class="callout" role="alert">
+    У этой учётной записи больше нет доступа к настройке формул.
+  </div>
+} @else if (loading()) {
   <p role="status">Загружаем формулы…</p>
 }
-@if (error()) {
-  <p class="callout warning" role="alert">{{ error() }}</p>
-}
-@if (!loading() && (stale() || !current())) {
+@if (error() && !current()) {
+  <div tuiNotification appearance="negative" size="m" class="callout" role="alert">
+    {{ error() }}
+  </div>
   <button tuiButton type="button" size="m" appearance="secondary-grayscale" (click)="load()">
-    Загрузить действующие формулы
+    Повторить загрузку
   </button>
 }
-@if (feedback()) {
-  <p class="callout success" role="status">{{ feedback() }}</p>
-}
-@if (formulas(); as draft) {
-  <details class="callout formula-help">
+@if (canEdit() && formulas(); as draft) {
+  @let active = current()!;
+  <details class="help-details formula-help">
     <summary>Как записывать формулы</summary>
     <h2>Начните с балла или простого условия</h2>
     <p>
@@ -179,48 +181,142 @@
   </details>
   <form (ngSubmit)="publish()">
     @for (field of fields; track field.id) {
-      <label class="section">
-        <strong>{{ field.label }}</strong>
-        <small class="muted" [id]="field.id + '-help'">{{ field.help }}</small>
-        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
-          <textarea
-            tuiTextarea
-            [name]="field.id"
-            [id]="field.id + '-formula'"
-            [ngModel]="draft[field.id]"
-            (ngModelChange)="edit(field.id, $event)"
-            [minRows]="2"
-            [disabled]="publishing() || loading()"
-            [attr.aria-describedby]="field.id + '-help'"
-            [attr.aria-invalid]="!!fieldErrors()[field.id]"
-            maxlength="300"
-            required
-            spellcheck="false"
-          ></textarea>
-        </tui-textfield>
-        @if (fieldErrors()[field.id]; as message) {
-          <small class="callout warning" role="alert">{{ message }}</small>
+      @let changed = draft[field.id] !== active.formulas[field.id];
+      @let message = fieldErrors()[field.id];
+      <div class="formula-row" [class.total]="field.id === 'total'">
+        <div>
+          <label [for]="field.id + '-formula'">
+            <strong>{{ field.label }}</strong>
+          </label>
+          <small [id]="field.id + '-help'">{{ field.help }}</small>
+        </div>
+        <div>
+          <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+            <textarea
+              #editor
+              tuiTextarea
+              [name]="field.id"
+              [id]="field.id + '-formula'"
+              [ngModel]="draft[field.id]"
+              (ngModelChange)="edit(field.id, $event)"
+              [minRows]="2"
+              [readOnly]="publishing() || loading()"
+              [attr.aria-describedby]="
+                field.id + '-help' + (message ? ' ' + field.id + '-error' : '')
+              "
+              [attr.aria-invalid]="!!message"
+              maxlength="300"
+              required
+              spellcheck="false"
+            ></textarea>
+          </tui-textfield>
+          @if (message) {
+            <small class="field-error" [id]="field.id + '-error'" role="alert">{{ message }}</small>
+          }
+          @if (field.id === 'total') {
+            <small>Нажмите на критерий, чтобы вставить его в формулу на месте курсора.</small>
+            <div class="variables">
+              @for (item of fields; track item.id) {
+                @if (item.id !== 'total') {
+                  <button
+                    tuiButton
+                    type="button"
+                    size="s"
+                    appearance="secondary-grayscale"
+                    [title]="item.id"
+                    [disabled]="publishing() || loading()"
+                    (click)="insertVariable(editor, item.id)"
+                  >
+                    {{ item.label }}
+                  </button>
+                }
+              }
+            </div>
+          }
+          @if (changed) {
+            <div class="original">
+              <small>Действующая формула</small>
+              <code>{{ active.formulas[field.id] }}</code>
+              <button
+                tuiButton
+                type="button"
+                size="s"
+                appearance="flat"
+                [disabled]="publishing() || loading()"
+                (click)="edit(field.id, active.formulas[field.id])"
+              >
+                Вернуть действующую
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+    }
+    @if (error()) {
+      <div tuiNotification appearance="negative" size="m" class="callout" role="alert">
+        {{ error() }}
+      </div>
+    }
+    @if (stale()) {
+      <button
+        tuiButton
+        type="button"
+        size="m"
+        appearance="secondary-grayscale"
+        [disabled]="loading()"
+        (click)="load()"
+      >
+        Загрузить действующие формулы
+      </button>
+    }
+    @if (feedback()) {
+      <div
+        tuiNotification
+        [appearance]="modified().length ? 'info' : 'positive'"
+        size="m"
+        class="callout"
+        role="status"
+      >
+        {{ feedback() }}
+      </div>
+    }
+    @if (modified().length) {
+      <p class="review">
+        <strong>Изменено формул: {{ modified().length }} из {{ fields.length }}.</strong>
+        @for (field of modified(); track field.id) {
+          <button
+            type="button"
+            tuiButton
+            appearance="flat"
+            size="s"
+            (click)="focusFormula(field.id)"
+          >
+            {{ field.label }}
+          </button>
         }
-      </label>
+      </p>
     }
     <label class="check-label">
       <input
+        tuiCheckbox
         type="checkbox"
         name="confirmed"
         [(ngModel)]="confirmed"
-        [disabled]="!canPublish() || publishing()"
+        [disabled]="!canPublish()"
       />
-      Применить формулы к новым анализам и новым версиям.
+      Применить формулы к новым анализам и новым версиям всех пользователей
     </label>
     <div class="page-actions">
       <button
         tuiButton
         type="submit"
         size="m"
-        [disabled]="!canPublish() || !confirmed || publishing() || loading()"
+        [loading]="publishing()"
+        [disabled]="!canPublish() || !confirmed"
       >
-        {{ publishing() ? 'Публикуем…' : 'Опубликовать формулы' }}
+        Опубликовать формулы
       </button>
+      <small>Версия правил · {{ active.version }}</small>
     </div>
   </form>
 }

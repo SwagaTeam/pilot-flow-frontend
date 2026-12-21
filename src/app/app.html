@@ -87,9 +87,19 @@
             ></button>
             <a routerLink="/connection">Анализы</a>
             <tui-icon icon="@tui.chevron-right" />
-            <strong>{{ store.version()?.data?.enterpriseName || 'Выбор пилотного потока' }}</strong>
+            <strong>
+              {{
+                isAdmin()
+                  ? 'Администрирование'
+                  : store.version()?.data?.enterpriseName || 'Выбор пилотного потока'
+              }}
+            </strong>
           </div>
-          @if (store.version(); as version) {
+          @if (isAdmin()) {
+            @if (changes.dirty()) {
+              <span class="save-state pending" role="status">Есть неопубликованные изменения</span>
+            }
+          } @else if (store.version(); as version) {
             <div class="header-status">
               <span class="save-state" [class.pending]="changes.dirty()" role="status">
                 @if (store.saving()) {
@@ -137,7 +147,7 @@
                 </div>
               </div>
             }
-            @if (store.error(); as error) {
+            @if (!isAdmin() && store.error(); as error) {
               <div tuiNotification appearance="negative" size="m" class="error-panel">
                 <div>
                   <strong>{{ error.message }}</strong>
@@ -168,12 +178,14 @@
                 </div>
               </div>
             }
-            @if (store.notice()) {
+            @if (!isAdmin() && store.notice()) {
               <div tuiNotification appearance="positive" size="m" class="callout">
                 {{ store.notice() }}
               </div>
             }
-            @if (store.version()?.state === 'fixed' && !url().startsWith('/connection')) {
+            @if (
+              !isAdmin() && store.version()?.state === 'fixed' && !url().startsWith('/connection')
+            ) {
               <div tuiNotification appearance="info" size="m" class="callout">
                 <div>
                   <strong>Принятое решение · только просмотр</strong>
@@ -182,7 +194,12 @@
                 </div>
               </div>
             }
-            @if (url().startsWith('/connection') || store.version()) {
+            @if (
+              isAdmin() ||
+              url().startsWith('/connection') ||
+              url().startsWith('/rules') ||
+              store.version()
+            ) {
               <router-outlet />
             } @else if (store.busy()) {
               <div class="loading" role="status">

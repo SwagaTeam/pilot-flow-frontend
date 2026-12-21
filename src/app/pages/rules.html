@@ -1,0 +1,178 @@
+<header class="rules-heading">
+  <div>
+    <h1>Как считаются баллы</h1>
+    @if (analysisRules()) {
+      <p>Показаны правила, по которым рассчитана выбранная версия анализа.</p>
+    } @else if (catalog.hasValue()) {
+      <p>
+        Показана базовая методика МР-11-2026.
+        <a routerLink="/connection">Выбрать анализ</a>
+      </p>
+    }
+  </div>
+  @if (canEdit()) {
+    <a
+      tuiButton
+      size="m"
+      appearance="secondary-grayscale"
+      iconStart="@tui.settings"
+      routerLink="/admin/scoring"
+    >
+      Настроить формулы
+    </a>
+  }
+</header>
+
+@if (catalog.error()) {
+  <p role="alert">Не удалось загрузить правила расчёта.</p>
+  <button tuiButton size="m" appearance="secondary-grayscale" (click)="catalog.reload()">
+    Попробовать снова
+  </button>
+} @else if (catalog.value(); as rules) {
+  @if (formulas().length) {
+    <section aria-labelledby="formula-title">
+      <h2 id="formula-title">Формулы этой версии анализа</h2>
+      <p>Публикация новых формул не меняет расчёты в уже созданной версии.</p>
+      <table tuiTable size="m" class="formulas" aria-labelledby="formula-title">
+        <thead>
+          <tr>
+            <th tuiTh scope="col">Критерий</th>
+            <th tuiTh scope="col">Формула</th>
+            <th tuiTh scope="col">Обозначения</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (field of formulas(); track field.id) {
+            <tr [class.total]="field.id === 'total'">
+              <th scope="row">
+                {{ field.label }}
+                <small>{{ field.id }}</small>
+              </th>
+              <td tuiTd>
+                <code>{{ field.expression }}</code>
+              </td>
+              <td tuiTd>{{ field.help }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  } @else {
+    <div class="guide">
+      @if (rules.version === baseVersion) {
+        <section class="scale" aria-labelledby="scale-title">
+          <h2 id="scale-title">Шкала оценки</h2>
+          <table tuiTable size="m" aria-labelledby="scale-title">
+            <thead>
+              <tr>
+                <th tuiTh scope="col">Критерий</th>
+                <th tuiTh scope="col">Условие</th>
+                <th tuiTh scope="col" class="points">Баллы</th>
+              </tr>
+            </thead>
+            @for (group of scale; track group.name) {
+              <tbody>
+                @for (row of group.rows; track row.condition; let first = $first) {
+                  <tr>
+                    @if (first) {
+                      <th scope="rowgroup" [attr.rowspan]="group.rows.length">{{ group.name }}</th>
+                    }
+                    <td tuiTd>{{ row.condition }}</td>
+                    <td tuiTd class="points">{{ row.points | decimal }}</td>
+                  </tr>
+                }
+              </tbody>
+            }
+          </table>
+        </section>
+      }
+
+      <aside class="notes" aria-label="Об итоговом балле">
+        @if (rules.version === baseVersion) {
+          <section class="example">
+            <h2>
+              <tui-icon icon="@tui.calculator" />
+              Итоговый балл
+            </h2>
+            <p>
+              Баллы по критериям складываются. Чем больше сумма, тем выше место потока в рейтинге.
+            </p>
+            <h3>Пример расчёта</h3>
+            <dl>
+              @for (group of scale; track group.name) {
+                <div>
+                  <dt>{{ group.name }}</dt>
+                  <dd>{{ group.example | decimal }}</dd>
+                </div>
+              }
+              <div class="sum">
+                <dt>Итого</dt>
+                <dd>{{ exampleTotal | decimal }} баллов</dd>
+              </div>
+            </dl>
+          </section>
+        }
+        @if (exceptions().length) {
+          <section class="exceptions">
+            <h2>
+              <tui-icon icon="@tui.triangle-alert" />
+              Особые случаи
+            </h2>
+            <p>Пока эксперт не примет решение, рейтинг останется предварительным.</p>
+            @for (policy of exceptions(); track policy.code) {
+              <details>
+                <summary>
+                  {{ names[policy.code] || 'Нужна проверка' }}
+                  <tui-icon icon="@tui.chevron-down" />
+                </summary>
+                <p>{{ policy.description }}</p>
+              </details>
+            }
+          </section>
+        }
+      </aside>
+
+      @if (topics().length) {
+        <section class="explanations" aria-labelledby="topics-title">
+          <h2 id="topics-title">Пояснения к методике</h2>
+          @for (topic of topics(); track topic.title) {
+            <details>
+              <summary>
+                {{ topic.title }}
+                <tui-icon icon="@tui.chevron-down" />
+              </summary>
+              @for (policy of topic.policies; track policy.code) {
+                <div class="policy">
+                  <h3>{{ names[policy.code] || 'Уточнение методики' }}</h3>
+                  <p>
+                    {{
+                      policy.description.replaceAll('missingReason', '«Причина отсутствия данных»')
+                    }}
+                  </p>
+                  <small>
+                    {{
+                      policy.status === 'source'
+                        ? 'Правило из методики'
+                        : 'Уточнение, принятое для расчёта'
+                    }}
+                  </small>
+                </div>
+              }
+            </details>
+          }
+        </section>
+      }
+    </div>
+  }
+  <details class="source">
+    <summary>
+      <tui-icon icon="@tui.book-open" />
+      Источник и версия правил
+      <tui-icon icon="@tui.chevron-down" />
+    </summary>
+    <p>{{ rules.source }}</p>
+    <small>{{ rules.version }}</small>
+  </details>
+} @else {
+  <p role="status">Загружаем правила расчёта…</p>
+}

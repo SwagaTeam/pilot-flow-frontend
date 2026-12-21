@@ -117,8 +117,8 @@
     <div tuiNotification size="m" appearance="positive" class="callout success">
       <strong>Рейтинг рассчитан по сохранённым данным</strong>
       <p>
-        Сумма складывается из шести оценок по методике. Показатель с обоснованным пропуском остаётся
-        без балла; сумма считается по остальным оценкам.
+        Итоговый балл определён по правилам этой версии анализа.
+        <a routerLink="/rules">Посмотреть правила расчёта</a>
       </p>
     </div>
   }
@@ -238,7 +238,9 @@
               >
                 {{ (family.isProvisional ? family.knownScoreSum : family.totalScore) | decimal }}
               </button>
-              <small>Как получился итог</small>
+              <small>
+                {{ family.isProvisional ? 'Сумма известных оценок' : 'Как получился итог' }}
+              </small>
               @if (family.calculatedCriterionCount < 6 && family.admission !== 'excluded') {
                 <small>{{ family.calculatedCriterionCount }} из 6 оценок</small>
               }
@@ -277,7 +279,7 @@
       мощностей. Трудоёмкость — часы прямого труда на единицу продукции.
     </p>
     <p>
-      Первое место приоритетно. Второе можно выбрать при сумме от 7 баллов и обосновании
+      Первое место приоритетно. Второе можно выбрать при итоговой оценке от 7 баллов и обосновании
       обстоятельств, которые не учтены в оценках.
     </p>
     <a routerLink="/rules">Посмотреть правила для всех шести оценок →</a>
@@ -293,7 +295,7 @@
   @if (explanations(); as family) {
     <p>
       <strong>{{ store.familyName(family.familyId) }}</strong>
-      · {{ family.isProvisional ? 'Пока известно: ' : 'Итого: '
+      · {{ family.isProvisional ? 'Сумма известных оценок, итог ещё не рассчитан: ' : 'Итого: '
       }}{{ (family.isProvisional ? family.knownScoreSum : family.totalScore) | decimal }} баллов
     </p>
     <div class="table-scroll">
@@ -328,6 +330,9 @@
         </tbody>
       </table>
     </div>
+    <p>
+      <a routerLink="/rules" (click)="closeDetails()">Как рассчитаны баллы в этой версии анализа</a>
+    </p>
     <button tuiButton size="m" appearance="primary" class="primary" (click)="closeDetails()">
       Вернуться к таблице
     </button>

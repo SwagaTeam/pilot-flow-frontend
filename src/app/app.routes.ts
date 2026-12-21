@@ -1,8 +1,8 @@
-import { Routes } from '@angular/router';
+import { Router, Routes } from '@angular/router';
+import type { ScoringAdminPage } from './pages/scoring-admin';
 import { inject } from '@angular/core';
 import { AnalysisStore } from './core/store';
 import { AuthSession, safeReturnUrl } from './core/session';
-import { Router } from '@angular/router';
 import { UnsavedChanges } from './core/unsaved-changes';
 
 const confirmUnsavedChanges = () =>
@@ -96,6 +96,7 @@ const pages: Routes = [
   {
     path: 'admin/scoring',
     canActivate: [requireScoringAdmin],
+    canDeactivate: [(page: ScoringAdminPage) => !page.publishing() && confirmUnsavedChanges()],
     loadComponent: () => import('./pages/scoring-admin').then((m) => m.ScoringAdminPage),
   },
   { path: 'rules', loadComponent: () => import('./pages/rules').then((m) => m.RulesPage) },
@@ -107,7 +108,7 @@ export const routes: Routes = pages.map((page) =>
     ? {
         ...page,
         canActivate: [requireSession, ...(page.canActivate ?? [])],
-        canDeactivate: [confirmUnsavedChanges],
+        canDeactivate: page.canDeactivate ?? [confirmUnsavedChanges],
       }
     : page,
 );

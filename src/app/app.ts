@@ -51,6 +51,7 @@ export class App {
   readonly changes = inject(UnsavedChanges);
   readonly router = inject(Router);
   readonly url = signal(this.router.url);
+  readonly isAdmin = computed(() => this.url().startsWith('/admin/'));
   readonly menuOpen = signal(false);
   readonly steps = workbookSteps;
   readonly session = this.store.api.session;

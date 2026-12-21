@@ -7,6 +7,7 @@ function identityClient() {
   const client = {
     authenticated: false,
     token: '',
+    resourceAccess: {} as Record<string, { roles: string[] }>,
     init: vi.fn(async (_options?: unknown) => false),
     login: vi.fn(async (_options?: unknown) => undefined),
     logout: vi.fn(async (_options?: unknown) => undefined),
@@ -44,6 +45,17 @@ describe('Keycloak SSO sessions', () => {
     identity.init.mockResolvedValue(true);
     await session.initialize();
   }
+  it('honors only the scoring-admin client role and updates access on token renewal', async () => {
+    identity.resourceAccess['another-client'] = { roles: ['scoring-admin'] };
+    await signedIn();
+    expect(session.canEditScoring()).toBe(false);
+    identity.resourceAccess['pilot-flow-api'] = { roles: ['scoring-admin'] };
+    identity.onAuthRefreshSuccess?.();
+    expect(session.canEditScoring()).toBe(true);
+    identity.resourceAccess['pilot-flow-api'] = { roles: [] };
+    identity.onAuthRefreshSuccess?.();
+    expect(session.canEditScoring()).toBe(false);
+  });
   it('uses Authorization Code with S256 and restores an existing SSO session', async () => {
     await signedIn();
     expect(identity.init).toHaveBeenCalledWith(

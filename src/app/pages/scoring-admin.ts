@@ -1,91 +1,72 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChildren,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TuiButton } from '@taiga-ui/core';
-import { TuiTextarea } from '@taiga-ui/kit';
+import { TuiButton, TuiCheckbox, TuiNotification } from '@taiga-ui/core';
+import { TuiButtonLoading, TuiTextarea } from '@taiga-ui/kit';
 import { ApiError, PilotApi } from '../core/api';
+import { AuthSession } from '../core/session';
 import { UnsavedChanges } from '../core/unsaved-changes';
+import type { ScoringFormulas, ScoringRuleVersion } from '../core/models';
+import { scoringFields } from '../shared/scoring-fields';
 import { PageHeading } from '../shared/ui';
 
 const path = '/admin/scoring-rules';
 
-const fields = [
-  {
-    id: 'revenueShare',
-    label: 'Доля выручки',
-    help: 'rank — место по доле, value — доля в процентах.',
-  },
-  {
-    id: 'margin',
-    label: 'Маржинальность',
-    help: 'value — маржинальность потока, best — наибольшая маржинальность в процентах.',
-  },
-  { id: 'salesGrowth', label: 'Прогноз роста продаж', help: 'value — рост продаж в процентах.' },
-  { id: 'load', label: 'Загрузка', help: 'value — загрузка в процентах.' },
-  {
-    id: 'productionType',
-    label: 'Тип производства',
-    help: 'type — код типа: 3 — крупносерийное, 2 — среднесерийное, 1 — мелкосерийное, 0 — проектное.',
-  },
-  {
-    id: 'labor',
-    label: 'Трудоёмкость',
-    help: 'rank — место по трудоёмкости, value — часы на единицу продукции.',
-  },
-  {
-    id: 'total',
-    label: 'Итоговый балл',
-    help: 'Здесь используются баллы по критериям. Расшифровка имён есть в подсказке «Как записывать формулы». При подсчёте суммы пропущенная оценка подставляется как 0.',
-  },
-] as const;
-
-type Criterion = (typeof fields)[number]['id'];
-type Formulas = Record<Criterion, string>;
-
-interface ScoringRuleVersion {
-  version: string;
-  formulas: Formulas;
-}
+type Criterion = keyof ScoringFormulas;
 
 @Component({
   selector: 'pf-scoring-admin',
-  imports: [FormsModule, PageHeading, TuiButton, TuiTextarea],
+  imports: [
+    FormsModule,
+    PageHeading,
+    TuiButton,
+    TuiButtonLoading,
+    TuiCheckbox,
+    TuiNotification,
+    TuiTextarea,
+  ],
   templateUrl: './scoring-admin.html',
-  styles: `
-    .formula-help pre {
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-    .formula-variables {
-      display: grid;
-      grid-template-columns: max-content 1fr;
-      gap: 0.375rem 1rem;
-    }
-    .formula-variables dd {
-      margin: 0;
-    }
-  `,
+  styleUrl: './scoring-admin.scss',
 })
 export class ScoringAdminPage {
   private readonly api = inject(PilotApi);
-  readonly changes = inject(UnsavedChanges);
-  readonly fields = fields;
+  readonly canEdit = inject(AuthSession).canEditScoring;
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly changes = inject(UnsavedChanges);
+  private readonly editors = viewChildren<ElementRef<HTMLTextAreaElement>>('editor');
+  readonly fields = scoringFields;
   readonly current = signal<ScoringRuleVersion | null>(null);
-  readonly formulas = signal<Formulas | null>(null);
+  readonly formulas = signal<ScoringFormulas | null>(null);
   readonly loading = signal(false);
   readonly publishing = signal(false);
   readonly error = signal('');
   readonly feedback = signal('');
-  readonly fieldErrors = signal<Partial<Formulas>>({});
+  readonly fieldErrors = signal<Partial<ScoringFormulas>>({});
   readonly stale = signal(false);
-  readonly canPublish = computed(() => {
-    const formulas = this.formulas();
-    return (
-      !!formulas &&
-      fields.every(({ id }) => formulas[id].trim().length > 0) &&
-      this.changes.dirty() &&
-      !this.stale()
-    );
+  readonly modified = computed(() => {
+    const current = this.current();
+    const draft = this.formulas();
+    return this.fields.filter(({ id }) => draft?.[id] !== current?.formulas[id]);
   });
+  readonly canPublish = computed(
+    () =>
+      this.canEdit() &&
+      this.modified().length > 0 &&
+      !this.loading() &&
+      !this.publishing() &&
+      !this.stale() &&
+      this.fields.every(({ id }) => !this.fieldErrors()[id]),
+  );
   confirmed = false;
 
   constructor() {
@@ -93,13 +74,23 @@ export class ScoringAdminPage {
   }
 
   async load(): Promise<void> {
+    if (this.loading() || this.publishing()) return;
     this.loading.set(true);
     this.error.set('');
     this.feedback.set('');
     try {
       const { data } = await this.api.get<ScoringRuleVersion>(path);
+      if (this.destroyRef.destroyed) return;
+      // Keep local edits visible alongside newer values after a version conflict.
+      const draft = this.formulas();
+      const modified = this.modified();
       this.setCurrent(data);
-      this.stale.set(false);
+      if (draft) {
+        for (const { id } of modified) this.edit(id, draft[id]);
+        this.feedback.set(
+          'Действующие формулы обновлены. Сравните их со своими правками перед публикацией.',
+        );
+      }
     } catch (error) {
       this.report(error);
     } finally {
@@ -107,24 +98,48 @@ export class ScoringAdminPage {
     }
   }
 
-  edit(criterion: Criterion, value: string): void {
-    const current = this.current();
-    const formulas = this.formulas();
-    if (!current || !formulas) return;
-    const updated = { ...formulas, [criterion]: value };
-    this.formulas.set(updated);
-    this.changes.dirty.set(fields.some(({ id }) => updated[id] !== current.formulas[id]));
-    this.fieldErrors.update((errors) => ({ ...errors, [criterion]: undefined }));
+  edit(criterion: Criterion, value: string | null): void {
+    const draft = this.formulas();
+    if (!draft) return;
+    const expression = value ?? '';
+    this.formulas.set({ ...draft, [criterion]: expression });
+    this.changes.dirty.set(this.modified().length > 0);
+    this.fieldErrors.update((errors) => ({
+      ...errors,
+      [criterion]: !expression.trim()
+        ? 'Введите формулу или верните действующую.'
+        : expression.length > 300
+          ? 'Сократите формулу до 300 символов.'
+          : undefined,
+    }));
+    if (!this.stale()) this.error.set('');
     this.feedback.set('');
     this.confirmed = false;
+  }
+
+  focusFormula(id: Criterion): void {
+    const editor = this.editors().find(({ nativeElement }) => nativeElement.id === id + '-formula');
+    editor?.nativeElement.focus();
+  }
+
+  insertVariable(editor: HTMLTextAreaElement, name: Criterion): void {
+    const { selectionStart, selectionEnd, value, maxLength } = editor;
+    if (value.length - (selectionEnd - selectionStart) + name.length > maxLength) {
+      this.error.set('Для вставки критерия сократите итоговую формулу до 300 символов.');
+      editor.focus();
+      return;
+    }
+    editor.setRangeText(name, selectionStart, selectionEnd, 'end');
+    editor.dispatchEvent(new Event('input', { bubbles: true }));
+    editor.focus();
   }
 
   async publish(): Promise<void> {
     const current = this.current();
     const formulas = this.formulas();
-    if (!current || !formulas || !this.canPublish() || !this.confirmed || this.publishing()) return;
+    if (!current || !formulas || !this.canPublish() || !this.confirmed) return;
     this.error.set('');
-    this.fieldErrors.set({});
+    this.feedback.set('');
     this.publishing.set(true);
     try {
       const { data } = await this.api.write<ScoringRuleVersion>('PUT', path, {
@@ -133,9 +148,10 @@ export class ScoringAdminPage {
       });
       this.setCurrent(data);
       this.feedback.set(
-        'Формулы опубликованы. Новые версии анализа будут использовать эти правила.',
+        'Формулы опубликованы. Новые анализы и новые версии будут использовать эти правила.',
       );
     } catch (error) {
+      this.confirmed = false;
       this.report(error);
     } finally {
       this.publishing.set(false);
@@ -146,6 +162,7 @@ export class ScoringAdminPage {
     this.current.set(data);
     this.formulas.set({ ...data.formulas });
     this.changes.dirty.set(false);
+    this.stale.set(false);
     this.fieldErrors.set({});
     this.confirmed = false;
   }
@@ -156,16 +173,20 @@ export class ScoringAdminPage {
     } else if (error instanceof ApiError && error.status === 409) {
       this.stale.set(true);
       this.error.set(
-        'Другой администратор уже опубликовал формулы. Скопируйте свои правки и загрузите действующую версию.',
+        'Другой администратор уже опубликовал формулы. Загрузите действующую версию для сравнения. Ваши правки останутся в полях.',
       );
     } else if (error instanceof ApiError && error.issues.length) {
       this.error.set('Проверьте формулы и повторите публикацию.');
-      const errors: Partial<Formulas> = {};
-      for (const { id } of fields) {
+      const errors: Partial<ScoringFormulas> = {};
+      for (const { id } of this.fields) {
         const issue = error.issues.find(({ path }) => path === '/formulas/' + id);
         if (issue) errors[id] = issue.message;
       }
       this.fieldErrors.set(errors);
+      const firstInvalid = this.fields.find(({ id }) => errors[id]);
+      if (firstInvalid) {
+        afterNextRender(() => this.focusFormula(firstInvalid.id), { injector: this.injector });
+      }
     } else {
       this.error.set(error instanceof Error ? error.message : 'Не удалось обработать запрос.');
     }
