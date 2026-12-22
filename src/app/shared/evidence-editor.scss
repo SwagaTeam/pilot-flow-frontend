@@ -1,0 +1,55 @@
+.evidence-inline {
+  h4 {
+    margin: 0 0 0.875rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .form-grid {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: 0.875rem;
+  }
+
+  p {
+    margin: 0.625rem 0 0;
+  }
+}
+
+:host details.evidence-more {
+  margin: 0.875rem 0 0;
+  padding: 0;
+  border: 0;
+
+  &[open] {
+    border: 0;
+    padding: 0;
+  }
+
+  &[open] > summary {
+    margin-block-end: 0.75rem;
+  }
+
+  .form-grid {
+    gap: 0.875rem;
+  }
+}
+
+.evidence-inline,
+.evidence-more {
+  label {
+    min-inline-size: 0;
+    font-weight: 500;
+  }
+
+  tui-textfield {
+    background: var(--tui-background-base);
+  }
+}
+
+@media (max-width: 1000px) {
+  .evidence-inline .form-grid,
+  .evidence-more .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

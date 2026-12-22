@@ -1,164 +1,163 @@
-<fieldset [disabled]="disabled()">
-  <p class="table-note">
-    По одной строке на каждую операцию, включая повторы. Стрелками можно менять порядок. Полтора
-    часа запишите как 1,5.
-  </p>
-  <div class="table-scroll">
-    <table tuiTable size="m" class="route-table">
-      <thead>
-        <tr>
-          <th tuiTh class="row-number">№</th>
-          <th tuiTh>Производственная операция</th>
-          <th tuiTh>Где выполняется</th>
-          <th tuiTh>Время, ч</th>
-          <th tuiTh>Порядок</th>
-          <th tuiTh>Действие</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (step of route().steps; track step.occurrenceId; let index = $index) {
-          <tr>
-            <td tuiTd class="row-number">{{ index + 1 }}</td>
-            <td tuiTd>
-              <tui-textfield
-                tuiChevron
-                tuiTextfieldSize="m"
-                [tuiTextfieldCleaner]="false"
-                [stringify]="operationChoices() | choiceLabel"
-              >
-                <input
-                  tuiSelect
-                  [disabled]="disabled()"
-                  [(ngModel)]="step.operationId"
-                  [ngModelOptions]="{ standalone: true }"
-                  [attr.aria-label]="'Операция в строке ' + (index + 1)"
-                  placeholder="Выберите операцию"
-                />
-                <tui-data-list *tuiDropdown>
-                  @for (choice of operationChoices(); track $index) {
-                    <button tuiOption type="button" [value]="choice.value">
-                      {{ choice.label }}
-                    </button>
-                  }
-                </tui-data-list>
-              </tui-textfield>
-            </td>
-            <td tuiTd>
-              <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
-                <input
-                  tuiInput
-                  [disabled]="disabled()"
-                  placeholder="Цех или станок"
-                  [(ngModel)]="step.workplaceName"
-                  [ngModelOptions]="{ standalone: true }"
-                  [attr.aria-label]="'Рабочее место в строке ' + (index + 1)"
-                />
-              </tui-textfield>
-            </td>
-            <td tuiTd>
-              <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
-                <input
-                  tuiInput
-                  [disabled]="disabled()"
-                  inputmode="decimal"
-                  pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
-                  [(ngModel)]="step.durationHours"
-                  (ngModelChange)="step.durationHours = $event || null"
-                  [ngModelOptions]="{ standalone: true }"
-                  [attr.aria-label]="'Длительность в часах в строке ' + (index + 1)"
-                />
-              </tui-textfield>
-            </td>
-            <td tuiTd>
-              <div class="row-tools">
-                <button
-                  tuiButton
-                  size="m"
-                  appearance="secondary-grayscale"
-                  type="button"
-                  data-changes
-                  class="button"
-                  [disabled]="disabled() || index === 0"
-                  (click)="move(index, -1)"
-                  [attr.aria-label]="'Передвинуть строку ' + (index + 1) + ' выше'"
-                >
-                  ↑
-                </button>
-                <button
-                  tuiButton
-                  size="m"
-                  appearance="secondary-grayscale"
-                  type="button"
-                  data-changes
-                  class="button"
-                  [disabled]="disabled() || index === route().steps.length - 1"
-                  (click)="move(index, 1)"
-                  [attr.aria-label]="'Передвинуть строку ' + (index + 1) + ' ниже'"
-                >
-                  ↓
-                </button>
-              </div>
-            </td>
-            <td tuiTd>
+<fieldset class="route-editor" [disabled]="disabled()">
+  @if (!disabled() && route().steps.length) {
+    <p class="table-note">
+      Перетащите операцию за значок слева или используйте стрелки. Время указывайте в часах, например 1,5.
+    </p>
+  }
+  <div
+    cdkDropList
+    class="route-steps"
+    [cdkDropListData]="route().steps"
+    [cdkDropListDisabled]="disabled()"
+    (cdkDropListDropped)="drop($event)"
+  >
+    @for (step of route().steps; track step.occurrenceId; let index = $index) {
+      <article cdkDrag cdkDragLockAxis="y" class="route-step" [cdkDragDisabled]="disabled()">
+        <ng-template cdkDragPreview>
+          <div class="route-preview">
+            <tui-icon icon="@tui.grip-vertical" />
+            <strong>Операция {{ index + 1 }}</strong>
+            <span>{{ (operationChoices() | choiceLabel)(step.operationId) }}</span>
+          </div>
+        </ng-template>
+        <header class="route-step-header">
+          @if (!disabled()) {
+            <button
+              cdkDragHandle
+              tuiIconButton
+              size="s"
+              appearance="flat-grayscale"
+              type="button"
+              class="drag-handle"
+              iconStart="@tui.grip-vertical"
+              [attr.aria-label]="'Перетащить операцию ' + (index + 1)"
+              title="Перетащить операцию"
+            ></button>
+          }
+          <h3>Операция {{ index + 1 }}</h3>
+          @if (!disabled()) {
+            <div class="route-actions">
+              <button
+                tuiIconButton
+                size="s"
+                appearance="secondary-grayscale"
+                type="button"
+                iconStart="@tui.arrow-up"
+                title="Выше"
+                [disabled]="index === 0"
+                [attr.aria-label]="'Передвинуть операцию ' + (index + 1) + ' выше'"
+                (click)="move(index, -1)"
+              ></button>
+              <button
+                tuiIconButton
+                size="s"
+                appearance="secondary-grayscale"
+                type="button"
+                iconStart="@tui.arrow-down"
+                title="Ниже"
+                [disabled]="index === route().steps.length - 1"
+                [attr.aria-label]="'Передвинуть операцию ' + (index + 1) + ' ниже'"
+                (click)="move(index, 1)"
+              ></button>
               <button
                 tuiButton
                 size="s"
-                appearance="flat"
+                appearance="flat-grayscale"
+                iconStart="@tui.trash-2"
                 type="button"
                 data-changes
-                class="text-button"
-                [disabled]="disabled()"
                 (click)="remove(index)"
-                [attr.aria-label]="'Убрать операцию в строке ' + (index + 1)"
-              >
-                Убрать
-              </button>
-            </td>
-          </tr>
-          <tr class="route-source">
-            <td tuiTd></td>
-            <td tuiTd colspan="5">
-              <pf-evidence-editor
-                [evidence]="step.evidence"
-                [title]="'Источник времени операции ' + (index + 1)"
+                [attr.aria-label]="'Убрать операцию ' + (index + 1)"
+              >Убрать</button>
+            </div>
+          }
+        </header>
+        <div class="route-fields">
+          <label>
+            Производственная операция
+            <tui-textfield
+              tuiChevron
+              tuiTextfieldSize="m"
+              [tuiTextfieldCleaner]="false"
+              [stringify]="operationChoices() | choiceLabel"
+            >
+              <input
+                tuiSelect
+                [disabled]="disabled()"
+                [(ngModel)]="step.operationId"
+                [ngModelOptions]="{ standalone: true }"
+                [attr.aria-label]="'Производственная операция ' + (index + 1)"
+                placeholder="Выберите операцию"
               />
-            </td>
-          </tr>
-        } @empty {
-          <tr>
-            <td tuiTd colspan="6">
-              <div class="empty">
-                <h3>Добавьте первую операцию</h3>
-                <p>
-                  Например: резка, затем сварка, затем окраска. Операции выбираются из списка на
-                  предыдущем экране.
-                </p>
-              </div>
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
+              <tui-data-list *tuiDropdown>
+                @for (choice of operationChoices(); track choice.value) {
+                  <button tuiOption type="button" [value]="choice.value">{{ choice.label }}</button>
+                }
+              </tui-data-list>
+            </tui-textfield>
+          </label>
+          <label>
+            Где выполняется
+            <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+              <input
+                tuiInput
+                [disabled]="disabled()"
+                placeholder="Цех или станок"
+                [(ngModel)]="step.workplaceName"
+                [ngModelOptions]="{ standalone: true }"
+                [attr.aria-label]="'Рабочее место операции ' + (index + 1)"
+              />
+            </tui-textfield>
+          </label>
+          <label>
+            Время, ч
+            <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+              <input
+                tuiInput
+                [disabled]="disabled()"
+                inputmode="decimal"
+                pattern="(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?"
+                placeholder="1,5"
+                [(ngModel)]="step.durationHours"
+                (ngModelChange)="step.durationHours = $event || null"
+                [ngModelOptions]="{ standalone: true }"
+                [attr.aria-label]="'Время операции ' + (index + 1) + ', ч'"
+              />
+            </tui-textfield>
+          </label>
+        </div>
+        <div class="route-evidence">
+          <pf-evidence-editor
+            [evidence]="step.evidence"
+            title="Источник времени операции"
+            [inline]="true"
+          />
+        </div>
+      </article>
+    } @empty {
+      <div class="route-empty">
+        <strong>Операции пока не добавлены</strong>
+        <p>Добавьте их в порядке изготовления изделия.</p>
+      </div>
+    }
   </div>
-  <button
-    tuiButton
-    size="m"
-    appearance="secondary-grayscale"
-    type="button"
-    data-changes
-    class="button"
-    [disabled]="disabled() || !operations().length"
-    (click)="add()"
-  >
-    {{ route().steps.length ? 'Добавить следующую операцию' : 'Добавить операцию' }}
-  </button>
-  @if (!operations().length) {
-    <p tuiNotification size="m" appearance="warning" class="callout warning">
-      <span>
-        Сначала
-        <a routerLink="/operations/new">добавьте операцию в общий список</a>
-        .
-      </span>
-    </p>
+  @if (!disabled()) {
+    <button
+      tuiButton
+      size="m"
+      appearance="secondary"
+      iconStart="@tui.plus"
+      type="button"
+      data-changes
+      [disabled]="!operations().length"
+      (click)="add()"
+    >
+      {{ route().steps.length ? 'Добавить следующую операцию' : 'Добавить операцию' }}
+    </button>
+    @if (!operations().length) {
+      <div tuiNotification size="m" appearance="warning" class="callout">
+        <span>Сначала <a routerLink="/operations/new">добавьте операцию в общий список</a>.</span>
+      </div>
+    }
   }
 </fieldset>

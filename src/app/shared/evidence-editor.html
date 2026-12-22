@@ -1,4 +1,37 @@
-@if (compact()) {
+@if (inline()) {
+  <div class="evidence-inline">
+    <h4>{{ title() }}</h4>
+    <div class="form-grid">
+      <label>
+        Документ или специалист
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <input
+            tuiInput
+            maxlength="2000"
+            [(ngModel)]="evidence().source"
+            [ngModelOptions]="{ standalone: true }"
+            placeholder="Хронометраж, техкарта или ФИО специалиста"
+          />
+        </tui-textfield>
+      </label>
+      <label>
+        Дата замера или оценки
+        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          <input
+            tuiInput
+            type="date"
+            [(ngModel)]="evidence().assessedOn"
+            (ngModelChange)="evidence().assessedOn = $event || null"
+            [ngModelOptions]="{ standalone: true }"
+          />
+        </tui-textfield>
+      </label>
+    </div>
+    @if (evidence().period; as period) {
+      <p class="muted">Период данных: {{ period.start | date: 'dd.MM.yyyy' }} – {{ period.end | date: 'dd.MM.yyyy' }}</p>
+    }
+  </div>
+} @else if (compact()) {
   <label>
     {{ title() }}
     <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
@@ -30,13 +63,17 @@
     </label>
   }
 }
-<details class="evidence-editor">
-  <summary>{{ compact() ? 'Даты и пояснения к источнику' : title() }}</summary>
-  <p class="muted">
-    Для известного показателя укажите документ или эксперта и период данных либо дату оценки.
-  </p>
+<details class="evidence-editor" [class.evidence-more]="inline()">
+  <summary>{{ inline() ? 'Период данных и дополнительные сведения' : compact() ? 'Даты и пояснения к источнику' : title() }}</summary>
+  @if (!inline()) {
+    <p class="muted">
+      Для известного показателя укажите документ или эксперта и период данных либо дату оценки.
+    </p>
+  } @else {
+    <p class="muted">Если время определено по данным за период, укажите его начало и конец. Здесь же можно пояснить источник или отсутствие данных.</p>
+  }
   <div class="form-grid">
-    @if (!compact()) {
+    @if (!compact() && !inline()) {
       <label>
         Документ или эксперт
         <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
@@ -50,7 +87,7 @@
         </tui-textfield>
       </label>
     }
-    <label>
+    <label [class.span-2]="inline()">
       Пояснение к источнику
       <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
         <input
@@ -86,7 +123,7 @@
         />
       </tui-textfield>
     </label>
-    @if (!compact() || evidence().period) {
+    @if (!inline() && (!compact() || evidence().period)) {
       <label>
         Дата оценки или проверки
         <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
@@ -101,7 +138,7 @@
       </label>
     }
     @if (!compact()) {
-      <label>
+      <label [class.span-2]="inline()">
         Почему данных нет
         <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
           <input

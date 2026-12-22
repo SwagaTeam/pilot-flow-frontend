@@ -1,0 +1,145 @@
+.route-editor {
+  container-type: inline-size;
+}
+
+.route-steps {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1rem;
+}
+
+.route-step {
+  min-inline-size: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--tui-radius-l);
+  background: var(--tui-background-base);
+}
+
+.route-step-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  border-block-end: 1px solid var(--line);
+  border-radius: var(--tui-radius-l) var(--tui-radius-l) 0 0;
+  background: var(--table-head);
+
+  h3 {
+    margin: 0;
+    font-size: 1rem;
+  }
+}
+
+.drag-handle {
+  cursor: grab;
+  touch-action: none;
+  flex-shrink: 0;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.route-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-inline-start: auto;
+}
+
+.route-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(7rem, 0.5fr);
+  gap: 1rem;
+  padding: 1.25rem 1rem;
+
+  label {
+    min-inline-size: 0;
+    font-weight: 500;
+  }
+}
+
+.route-evidence {
+  margin: 0 1rem 1rem;
+  padding: 1rem;
+  background: var(--table-head);
+  border-radius: var(--tui-radius-m);
+
+  pf-evidence-editor {
+    margin: 0;
+  }
+}
+
+.route-empty {
+  padding: 1.25rem;
+  border: 1px dashed var(--line);
+  border-radius: var(--tui-radius-l);
+
+  p {
+    margin: 0.375rem 0 0;
+    color: var(--muted);
+  }
+}
+
+.route-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1.25rem;
+  color: var(--ink);
+  background: var(--tui-background-base);
+  border: 1px solid var(--tui-text-action);
+  border-radius: var(--tui-radius-m);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  max-inline-size: min(30rem, 90vw);
+  cursor: grabbing;
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.3;
+  outline: 1px dashed var(--tui-text-action);
+}
+
+.cdk-drag-animating,
+.cdk-drop-list-dragging .route-step:not(.cdk-drag-placeholder) {
+  transition: transform 160ms ease;
+}
+
+@container (max-width: 44rem) {
+  .route-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(7rem, 0.5fr);
+
+    label:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+@container (max-width: 26rem) {
+  .route-step-header {
+    flex-wrap: wrap;
+    padding: 0.75rem;
+  }
+
+  .route-fields {
+    grid-template-columns: 1fr;
+    padding-inline: 0.75rem;
+  }
+
+  .route-actions {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+  }
+
+  .route-evidence {
+    margin-inline: 0.75rem;
+    padding: 0.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cdk-drag-animating,
+  .cdk-drop-list-dragging .route-step {
+    transition: none;
+  }
+}
