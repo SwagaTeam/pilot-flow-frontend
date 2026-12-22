@@ -1,7 +1,8 @@
 <fieldset class="route-editor" [disabled]="disabled()">
   @if (!disabled() && route().steps.length) {
     <p class="table-note">
-      Перетащите операцию за значок слева или используйте стрелки. Время указывайте в часах, например 1,5.
+      Перетащите операцию за значок слева или используйте стрелки. Время указывайте в часах,
+      например 1,5.
     </p>
   }
   <div
@@ -68,7 +69,9 @@
                 data-changes
                 (click)="remove(index)"
                 [attr.aria-label]="'Убрать операцию ' + (index + 1)"
-              >Убрать</button>
+              >
+                Убрать
+              </button>
             </div>
           }
         </header>
@@ -156,7 +159,11 @@
     </button>
     @if (!operations().length) {
       <div tuiNotification size="m" appearance="warning" class="callout">
-        <span>Сначала <a routerLink="/operations/new">добавьте операцию в общий список</a>.</span>
+        <span>
+          Сначала
+          <a routerLink="/operations/new">добавьте операцию в общий список</a>
+          .
+        </span>
       </div>
     }
   }

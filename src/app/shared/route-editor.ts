@@ -70,7 +70,14 @@ export class RouteEditor {
   }
   private reorder(from: number, to: number): void {
     const steps = this.route().steps;
-    if (this.disabled() || from === to || from < 0 || from >= steps.length || to < 0 || to >= steps.length) {
+    if (
+      this.disabled() ||
+      from === to ||
+      from < 0 ||
+      from >= steps.length ||
+      to < 0 ||
+      to >= steps.length
+    ) {
       return;
     }
     moveItemInArray(steps, from, to);
