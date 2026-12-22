@@ -5,7 +5,7 @@ import { EditForm } from '../shared/edit-form';
 import { RouteEditor } from '../shared/route-editor';
 import { Issues } from '../shared/ui';
 import { EvidenceEditor } from '../shared/evidence-editor';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink, Router } from '@angular/router';
 import { AnalysisStore } from '../core/store';
@@ -37,6 +37,16 @@ import { DecimalPipe } from '../shared/format';
 })
 export class FamiliesPage {
   readonly store = inject(AnalysisStore);
+  readonly productsById = computed(
+    () => new Map(this.store.products().map((product) => [product.id, product.data])),
+  );
+  readonly candidates = computed(() =>
+    this.store.products().filter((product) => !product.data.isOther),
+  );
+  readonly unassigned = computed(
+    () => this.candidates().filter((product) => !this.store.familyOf(product.id)).length,
+  );
+
   private readonly router = inject(Router);
   private readonly activated = inject(ActivatedRoute);
   readonly id = this.activated.snapshot.paramMap.get('id');
@@ -130,13 +140,13 @@ export class FamiliesPage {
         '/assignments',
         {
           assignments: [{ productId: this.sourceProductId, familyId: result.id }],
-          reason: this.draft.compositionReason || 'Создано отдельное семейство',
+          reason: this.draft.compositionReason || 'Создана отдельная группа',
         },
         this.store.etag(),
       );
       if (this.store.error()) {
         this.store.notice.set(
-          'Семейство создано. Назначение продукции не выполнено; повторите его на экране назначения.',
+          'Группа создана. Вернитесь к списку групп и добавьте изделие в неё вручную.',
         );
         return;
       }

@@ -12,69 +12,70 @@
       <small>Внесено по продукции, руб.</small>
       <strong>{{ evaluation.reconciledRevenue | decimal }}</strong>
     </div>
-    <div>
-      <small>
-        {{
-          evaluation.remainderRevenue === '0'
-            ? 'Выручка распределена полностью'
-            : 'Осталось распределить, руб.'
-        }}
-      </small>
-      <strong>
-        {{
-          evaluation.remainderRevenue === '0'
-            ? 'Всё сходится'
-            : (evaluation.remainderRevenue | decimal)
-        }}
-      </strong>
+    @let difference = evaluation.remainderRevenue;
+    <div [class.over-budget]="difference?.startsWith('-')">
+      @if (difference === null) {
+        <small>Сверка выручки</small>
+        <a routerLink="/preparation">Проверить исходные данные</a>
+      } @else if (difference.startsWith('-')) {
+        <small>Превышение общей выручки, руб.</small>
+        <strong>{{ difference.slice(1) | decimal }}</strong>
+      } @else if (difference === '0') {
+        <small>Выручка распределена полностью</small>
+        <strong>Всё сходится</strong>
+      } @else {
+        <small>Осталось распределить, руб.</small>
+        <strong>{{ difference | decimal }}</strong>
+      }
     </div>
   </div>
 }
-<pf-product-import />
-<div class="toolbar">
-  <label class="search">
-    Найти продукцию
-    <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
-      <input
-        tuiInput
-        placeholder="Введите название или код изделия"
-        [ngModel]="query()"
-        (ngModelChange)="query.set($event); page.set(0)"
-      />
-    </tui-textfield>
-  </label>
-  <label>
-    Какие строки показать
-    <tui-textfield
-      tuiChevron
-      tuiTextfieldSize="m"
-      [tuiTextfieldCleaner]="false"
-      [stringify]="productFilters | choiceLabel"
-    >
-      <input
-        tuiSelect
-        [ngModel]="filter()"
-        (ngModelChange)="filter.set($event); page.set(0)"
-        placeholder="Выберите значение"
-      />
-      <tui-data-list *tuiDropdown>
-        @for (choice of productFilters; track $index) {
-          <button tuiOption type="button" [value]="choice.value">{{ choice.label }}</button>
-        }
-      </tui-data-list>
-    </tui-textfield>
-  </label>
-  @if (store.version()?.state === 'draft') {
-    <a tuiButton size="m" appearance="primary" class="button primary" routerLink="/products/new">
-      Добавить одно изделие
-    </a>
-  }
-</div>
-<p class="table-note">
-  <i class="cell-sample result" aria-hidden="true"></i>
-  Доход рассчитывается автоматически: выручка минус затраты на сырьё. Чтобы изменить числа, нажмите
-  «Заполнить» в нужной строке.
-</p>
+@if (store.version()?.state === 'draft') {
+  <div class="entry-actions">
+    <a tuiButton size="m" iconStart="@tui.plus" routerLink="/products/new">Добавить изделие</a>
+    <pf-product-import />
+  </div>
+}
+@if (store.products().length) {
+  <div class="toolbar">
+    <label class="search">
+      Найти продукцию
+      <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+        <input
+          tuiInput
+          placeholder="Введите название или код изделия"
+          [ngModel]="query()"
+          (ngModelChange)="query.set($event); page.set(0)"
+        />
+      </tui-textfield>
+    </label>
+    <label>
+      Какие строки показать
+      <tui-textfield
+        tuiChevron
+        tuiTextfieldSize="m"
+        [tuiTextfieldCleaner]="false"
+        [stringify]="productFilters | choiceLabel"
+      >
+        <input
+          tuiSelect
+          [ngModel]="filter()"
+          (ngModelChange)="filter.set($event); page.set(0)"
+          placeholder="Выберите значение"
+        />
+        <tui-data-list *tuiDropdown>
+          @for (choice of productFilters; track $index) {
+            <button tuiOption type="button" [value]="choice.value">{{ choice.label }}</button>
+          }
+        </tui-data-list>
+      </tui-textfield>
+    </label>
+  </div>
+  <p class="table-note">
+    <i class="cell-sample result" aria-hidden="true"></i>
+    Маржинальный доход считаем автоматически. Из выручки вычитаем затраты на сырьё.
+  </p>
+}
 <div class="table-scroll">
   <table tuiTable size="m" class="products-table">
     <thead>
@@ -82,8 +83,8 @@
         <th tuiTh class="row-number">№</th>
         <th tuiTh>Название продукции</th>
         <th tuiTh class="number">Выручка, руб.</th>
-        <th tuiTh class="number">Затраты на сырьё, руб.</th>
-        <th tuiTh class="number calculated">Доход после вычета сырья, руб.</th>
+        <th tuiTh class="number">Сырьё, руб.</th>
+        <th tuiTh class="number calculated">Маржинальный доход, руб.</th>
         <th tuiTh>Заполнение</th>
         <th tuiTh>Действие</th>
       </tr>
@@ -104,13 +105,13 @@
           <td tuiTd>
             <span
               tuiBadge
-              size="s"
+              size="m"
               [appearance]="product.completeness === 'complete' ? 'positive' : 'warning'"
               class="badge"
               [class.good]="product.completeness === 'complete'"
               [class.caution]="product.completeness !== 'complete'"
             >
-              {{ product.completeness === 'complete' ? 'Данные есть' : 'Нужно дополнить' }}
+              {{ product.completeness === 'complete' ? 'Готово' : 'Не всё заполнено' }}
             </span>
           </td>
           <td tuiTd>
@@ -121,7 +122,13 @@
               class="button"
               [routerLink]="['/products', product.id]"
             >
-              {{ store.version()?.state === 'fixed' ? 'Посмотреть' : 'Заполнить' }}
+              {{
+                store.version()?.state === 'fixed'
+                  ? 'Посмотреть'
+                  : product.completeness === 'complete'
+                    ? 'Изменить'
+                    : 'Дополнить'
+              }}
               <span class="sr-only">: {{ product.data.name }}</span>
             </a>
           </td>
@@ -144,16 +151,15 @@
                     : 'Можно добавить изделия по одному или вставить сразу несколько строк из Excel.'
                 }}
               </p>
-              @if (!store.products().length && store.writable()) {
-                <a
+              @if (store.products().length) {
+                <button
                   tuiButton
                   size="m"
-                  appearance="primary"
-                  class="button primary"
-                  routerLink="/products/new"
+                  appearance="secondary"
+                  (click)="query.set(''); filter.set('all'); page.set(0)"
                 >
-                  Добавить первое изделие
-                </a>
+                  Показать все изделия
+                </button>
               }
             </div>
           </td>
@@ -162,55 +168,60 @@
     </tbody>
   </table>
 </div>
-<div class="pagination">
-  <span>Показано {{ visible().length }} из {{ filtered().length }} строк</span>
-  <label>
-    Строк на странице
-    <tui-textfield
-      tuiChevron
-      tuiTextfieldSize="m"
-      [tuiTextfieldCleaner]="false"
-      [stringify]="pageSizes | choiceLabel"
-    >
-      <input
-        tuiSelect
-        [ngModel]="pageSize()"
-        (ngModelChange)="pageSize.set(+$event); page.set(0)"
-        placeholder="Выберите значение"
-      />
-      <tui-data-list *tuiDropdown>
-        @for (choice of pageSizes; track $index) {
-          <button tuiOption type="button" [value]="choice.value">{{ choice.label }}</button>
-        }
-      </tui-data-list>
-    </tui-textfield>
-  </label>
-  <div>
-    <button
-      tuiButton
-      size="s"
-      appearance="flat"
-      class="text-button"
-      [disabled]="page() === 0"
-      (click)="page.set(page() - 1)"
-    >
-      ← Предыдущие строки
-    </button>
-    <button
-      tuiButton
-      size="s"
-      appearance="flat"
-      class="text-button"
-      [disabled]="(page() + 1) * pageSize() >= filtered().length"
-      (click)="page.set(page() + 1)"
-    >
-      Следующие строки →
-    </button>
+@if (filtered().length) {
+  <div class="pagination">
+    <span>
+      Строки {{ page() * pageSize() + 1 }}–{{ page() * pageSize() + visible().length }} из
+      {{ filtered().length }}
+    </span>
+    <label>
+      Строк на странице
+      <tui-textfield
+        tuiChevron
+        tuiTextfieldSize="m"
+        [tuiTextfieldCleaner]="false"
+        [stringify]="pageSizes | choiceLabel"
+      >
+        <input
+          tuiSelect
+          [ngModel]="pageSize()"
+          (ngModelChange)="pageSize.set(+$event); page.set(0)"
+          placeholder="Выберите значение"
+        />
+        <tui-data-list *tuiDropdown>
+          @for (choice of pageSizes; track $index) {
+            <button tuiOption type="button" [value]="choice.value">{{ choice.label }}</button>
+          }
+        </tui-data-list>
+      </tui-textfield>
+    </label>
+    <div>
+      <button
+        tuiButton
+        size="s"
+        appearance="flat"
+        class="text-button"
+        [disabled]="page() === 0"
+        (click)="page.set(page() - 1)"
+      >
+        ← Предыдущие строки
+      </button>
+      <button
+        tuiButton
+        size="s"
+        appearance="flat"
+        class="text-button"
+        [disabled]="(page() + 1) * pageSize() >= filtered().length"
+        (click)="page.set(page() + 1)"
+      >
+        Следующие строки →
+      </button>
+    </div>
   </div>
-</div>
+}
 <div class="page-actions">
   <a class="text-button" routerLink="/preparation">← О предприятии</a>
   <a tuiButton size="m" appearance="primary" class="button primary" routerLink="/operations">
-    Далее: производственные потоки →
+    К списку операций →
   </a>
 </div>

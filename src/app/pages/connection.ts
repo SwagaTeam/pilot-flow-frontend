@@ -30,6 +30,7 @@ export class ConnectionPage {
   private readonly router = inject(Router);
   title = '';
   search = '';
+  appliedSearch = '';
   readonly analyses = signal<Analysis[]>([]);
   readonly versions = signal<Version[]>([]);
   readonly selectedAnalysis = signal<Analysis | null>(null);
@@ -43,32 +44,45 @@ export class ConnectionPage {
     await this.run(() => this.readAnalyses());
   }
   private async readAnalyses(): Promise<void> {
+    const query = this.search.trim();
     const [analyses, identity] = await Promise.all([
-      this.store.api.all<Analysis>(`/analyses?q=${encodeURIComponent(this.search)}`),
+      this.store.api.all<Analysis>(`/analyses?q=${encodeURIComponent(query)}`),
       this.store.api.get<Identity>('/me'),
     ]);
-    this.analyses.set(analyses.data);
+    this.appliedSearch = query;
+    this.selectedAnalysis.set(null);
+    this.analyses.set(
+      analyses.data.sort(
+        (a, b) => Date.parse(b.version.updatedAt) - Date.parse(a.version.updatedAt),
+      ),
+    );
     this.store.identity.set(identity.data);
   }
   async history(analysis: Analysis): Promise<void> {
+    if (this.selectedAnalysis()?.id === analysis.id) {
+      this.selectedAnalysis.set(null);
+      return;
+    }
     await this.run(async () => {
       const current = await this.store.api.get<Analysis>(`/analyses/${analysis.id}`);
       const versions = await this.store.api.all<Version>(`/analyses/${analysis.id}/versions`);
       this.selectedAnalysis.set(current.data);
-      this.versions.set(versions.data);
+      this.versions.set(versions.data.sort((a, b) => b.versionNumber - a.versionNumber));
     });
   }
   async open(analysis: Analysis, version = analysis.version): Promise<void> {
     await this.run(async () => {
       await this.store.open(analysis.id, version.id);
-      if (!this.store.error()) await this.router.navigateByUrl('/preparation');
+      if (!this.store.error())
+        await this.router.navigateByUrl(version.state === 'fixed' ? '/documents' : '/preparation');
     });
   }
   async create(): Promise<void> {
+    if (!this.title.trim() || this.busy()) return;
     await this.run(async () => {
       const analysis = (
         await this.store.api.write<Analysis>('POST', '/analyses', {
-          data: { ...emptyAnalysis(), title: this.title },
+          data: { ...emptyAnalysis(), title: this.title.trim() },
         })
       ).data;
       await this.store.open(analysis.id, analysis.version.id);

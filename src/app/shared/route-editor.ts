@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { TuiTable } from '@taiga-ui/addon-table';
 import { TuiSelect, TuiChevron } from '@taiga-ui/kit';
 import { TuiDataList, TuiInput, TuiButton, TuiNotification } from '@taiga-ui/core';
@@ -12,6 +13,7 @@ import { EvidenceEditor } from './evidence-editor';
 @Component({
   selector: 'pf-route-editor',
   imports: [
+    RouterLink,
     TuiTable,
     TuiSelect,
     TuiChevron,

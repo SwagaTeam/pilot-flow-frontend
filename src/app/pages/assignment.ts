@@ -42,11 +42,11 @@ export class AssignmentPage {
     return (
       this.route()
         ?.steps.map((s) => this.store.operationName(s.operationId))
-        .join(', ') || 'Маршрут ещё не заполнен'
+        .join(' → ') || 'Маршрут ещё не заполнен'
     );
   }
   compatibility(option: AssignmentOption): string {
-    return option.routeMatches ? 'Маршрут и порядок совпадают' : 'Другой маршрут';
+    return option.routeMatches ? 'Порядок операций совпадает' : 'Другой маршрут';
   }
   async assign(familyId: string | null): Promise<void> {
     await this.store.save(

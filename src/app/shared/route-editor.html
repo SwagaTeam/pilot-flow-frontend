@@ -1,7 +1,7 @@
 <fieldset [disabled]="disabled()">
   <p class="table-note">
-    Добавляйте операции в порядке выполнения. Одну операцию можно использовать несколько раз. Время
-    указывайте в часах; 1,5 — это полтора часа.
+    По одной строке на каждую операцию, включая повторы. Стрелками можно менять порядок. Полтора
+    часа запишите как 1,5.
   </p>
   <div class="table-scroll">
     <table tuiTable size="m" class="route-table">
@@ -11,7 +11,7 @@
           <th tuiTh>Производственная операция</th>
           <th tuiTh>Где выполняется</th>
           <th tuiTh>Время, ч</th>
-          <th tuiTh>Изменить порядок</th>
+          <th tuiTh>Порядок</th>
           <th tuiTh>Действие</th>
         </tr>
       </thead>
@@ -32,7 +32,7 @@
                   [(ngModel)]="step.operationId"
                   [ngModelOptions]="{ standalone: true }"
                   [attr.aria-label]="'Операция в строке ' + (index + 1)"
-                  placeholder="Выберите значение"
+                  placeholder="Выберите операцию"
                 />
                 <tui-data-list *tuiDropdown>
                   @for (choice of operationChoices(); track $index) {
@@ -48,6 +48,7 @@
                 <input
                   tuiInput
                   [disabled]="disabled()"
+                  placeholder="Цех или станок"
                   [(ngModel)]="step.workplaceName"
                   [ngModelOptions]="{ standalone: true }"
                   [attr.aria-label]="'Рабочее место в строке ' + (index + 1)"
@@ -149,11 +150,15 @@
     [disabled]="disabled() || !operations().length"
     (click)="add()"
   >
-    Добавить следующую операцию
+    {{ route().steps.length ? 'Добавить следующую операцию' : 'Добавить операцию' }}
   </button>
   @if (!operations().length) {
     <p tuiNotification size="m" appearance="warning" class="callout warning">
-      Сначала заполните «Список операций» в начале этого шага.
+      <span>
+        Сначала
+        <a routerLink="/operations/new">добавьте операцию в общий список</a>
+        .
+      </span>
     </p>
   }
 </fieldset>

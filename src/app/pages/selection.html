@@ -1,165 +1,179 @@
 <pf-page-heading
   title="Выбор пилотного потока"
-  subtitle="Выберите один поток в таблице. Первое место приоритетно; второе допустимо от 7 баллов при наличии обоснования."
+  subtitle="Выберите один поток в таблице. Первое место приоритетно. Второе можно выбрать от 7 баллов, если объяснить причину."
 />
-<form pfEditForm #form="ngForm" (ngSubmit)="save()">
-  <fieldset [disabled]="!store.writable()">
-    <div class="table-scroll">
-      <table tuiTable size="m">
-        <thead>
-          <tr>
-            <th tuiTh>Выбор</th>
-            <th tuiTh>Поток</th>
-            <th tuiTh>Баллы</th>
-            <th tuiTh>Место</th>
-            <th tuiTh>Возможность выбора</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (family of store.evaluation()?.families; track family.familyId) {
-            <tr
-              [class.highlight-row]="draft.familyId === family.familyId && draft.mode === 'ranked'"
-            >
-              <td tuiTd>
-                <input
-                  tuiRadio
-                  type="radio"
-                  name="family"
-                  [value]="family.familyId"
-                  [(ngModel)]="draft.familyId"
-                  (ngModelChange)="draft.mode = 'ranked'; draft.dominantProductId = null"
-                  [disabled]="!store.writable() || !family.canSelectRanked"
-                  [attr.aria-label]="'Выбрать ' + store.familyName(family.familyId)"
-                />
-              </td>
-              <td tuiTd>{{ store.familyName(family.familyId) }}</td>
-              <td tuiTd>{{ family.totalScore | decimal }}</td>
-              <td tuiTd>{{ family.rank ?? '—' }}</td>
-              <td tuiTd>
-                {{ availability(family) }}
-              </td>
+@if (!store.rankedFamilies().length) {
+  <div class="empty">
+    <h2>Пока нет потоков для выбора</h2>
+    <a tuiButton size="m" routerLink="/families">Перейти к группам продукции</a>
+  </div>
+} @else {
+  <form pfEditForm #form="ngForm" (ngSubmit)="save()">
+    <fieldset [disabled]="!store.writable()">
+      <div class="table-scroll">
+        <table tuiTable size="m">
+          <thead>
+            <tr>
+              <th tuiTh>Выбор</th>
+              <th tuiTh>Поток</th>
+              <th tuiTh>Баллы</th>
+              <th tuiTh>Место</th>
+              <th tuiTh>Условия выбора</th>
             </tr>
+          </thead>
+          <tbody>
+            @for (family of store.rankedFamilies(); track family.familyId) {
+              <tr
+                [class.highlight-row]="
+                  draft.familyId === family.familyId && draft.mode === 'ranked'
+                "
+              >
+                <td tuiTd>
+                  <input
+                    tuiRadio
+                    type="radio"
+                    name="family"
+                    [value]="family.familyId"
+                    [id]="'choose-' + family.familyId"
+                    [ngModel]="draft.mode === 'ranked' ? draft.familyId : ''"
+                    (ngModelChange)="selectRanked($event)"
+                    [disabled]="!store.writable() || !family.canSelectRanked"
+                    [attr.aria-label]="'Выбрать ' + store.familyName(family.familyId)"
+                  />
+                </td>
+                <td tuiTd>
+                  <label [attr.for]="'choose-' + family.familyId">
+                    {{ store.familyName(family.familyId) }}
+                  </label>
+                </td>
+                <td tuiTd>
+                  {{ family.totalScore === null ? '—' : (family.totalScore | decimal) }}
+                </td>
+                <td tuiTd>{{ family.rank ?? '—' }}</td>
+                <td tuiTd>
+                  {{ availability(family) }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <details>
+        <summary>Выбор без рейтинга для единственного или преобладающего продукта</summary>
+        <p class="muted">
+          В особых случаях методика позволяет выбрать поток без рейтинга. Ниже показано, выполнены
+          ли условия.
+        </p>
+        @for (option of store.directOptions()?.options; track $index) {
+          <div class="direct-option">
+            <strong>
+              {{ store.familyName(option.familyId) }} ·
+              {{ option.mode === 'monoproduct' ? 'Единственный продукт' : 'Преобладающий продукт' }}
+            </strong>
+            <pf-issues [issues]="option.issues" />
+            <button
+              tuiButton
+              size="m"
+              appearance="secondary-grayscale"
+              type="button"
+              data-changes
+              class="button"
+              [disabled]="!store.writable() || option.status !== 'eligible'"
+              (click)="
+                draft.familyId = option.familyId;
+                draft.mode = option.mode;
+                draft.dominantProductId = option.dominantProductId
+              "
+            >
+              {{ option.status === 'eligible' ? 'Выбрать без рейтинга' : 'Условия не выполнены' }}
+            </button>
+          </div>
+        }
+      </details>
+      @if (draft.familyId) {
+        <div class="guide-note" role="status">
+          <strong>{{ store.familyName(draft.familyId) }}</strong>
+          · {{ draft.mode === 'ranked' ? 'Выбор по рейтингу' : 'Выбор без рейтинга' }}
+          @if (!validChoice()) {
+            <p>
+              Этот вариант сейчас недоступен.
+              <a routerLink="/comparison">Проверить показатели</a>
+            </p>
           }
-        </tbody>
-      </table>
-    </div>
-    <label class="section">
-      Обоснование выбора
-      <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
-        <textarea
-          tuiTextarea
-          [minRows]="3"
-          [disabled]="!store.writable()"
-          name="reason"
-          rows="4"
-          [(ngModel)]="draft.justification"
-          [required]="requiresReason()"
-          placeholder="Опишите причины выбора потока"
-        ></textarea>
-      </tui-textfield>
-      <small>Обязательно для второго места и выбора одного из равных лидеров.</small>
-    </label>
-    <label class="section">
-      Решение руководителя
-      <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
-        <input
-          tuiInput
-          [disabled]="!store.writable()"
-          name="managerReference"
-          [(ngModel)]="draft.managerDecisionReference"
-          placeholder="Номер, дата или ссылка на основание решения"
-        />
-      </tui-textfield>
-    </label>
-    <details>
-      <summary>Если предприятие выпускает один продукт или один продукт преобладает</summary>
-      <p class="muted">
-        В особых случаях методика позволяет выбрать поток без рейтинга. Ниже показано, выполнены ли
-        условия.
-      </p>
-      @for (option of store.directOptions()?.options; track $index) {
-        <div class="direct-option">
-          <strong>
-            {{ store.familyName(option.familyId) }} ·
-            {{ option.mode === 'monoproduct' ? 'Единственный продукт' : 'Преобладающий продукт' }}
-          </strong>
-          <pf-issues [issues]="option.issues" />
-          <button
-            tuiButton
-            size="m"
-            appearance="secondary-grayscale"
-            type="button"
-            data-changes
-            class="button"
-            [disabled]="option.status !== 'eligible'"
-            (click)="
-              draft.familyId = option.familyId;
-              draft.mode = option.mode;
-              draft.dominantProductId = option.dominantProductId
-            "
-          >
-            Выбрать напрямую
-          </button>
+        </div>
+        @if (draft.mode !== 'ranked') {
+          <pf-evidence-editor
+            [evidence]="draft.directBasisEvidence"
+            title="Документ, подтверждающий выбор без рейтинга"
+            [compact]="true"
+          />
+        }
+        <label class="section">
+          Обоснование выбора {{ requiresReason() ? '(обязательно)' : '' }}
+          <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+            <textarea
+              tuiTextarea
+              [minRows]="3"
+              [disabled]="!store.writable()"
+              name="reason"
+              rows="4"
+              [(ngModel)]="draft.justification"
+              [required]="requiresReason()"
+              placeholder="Какие обстоятельства повлияли на решение?"
+            ></textarea>
+          </tui-textfield>
+          @if (requiresReason()) {
+            <small>
+              Объясните, какие обстоятельства не учитывает рейтинг. Без обоснования сохранить выбор
+              нельзя.
+            </small>
+          }
+        </label>
+        <label class="section">
+          Решение руководителя (для утверждения комплекта)
+          <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+            <input
+              tuiInput
+              [disabled]="!store.writable()"
+              name="managerReference"
+              [(ngModel)]="draft.managerDecisionReference"
+              placeholder="Номер, дата или ссылка на основание решения"
+            />
+          </tui-textfield>
+        </label>
+      } @else {
+        <div tuiNotification size="m" appearance="info" class="callout">
+          @if (!store.evaluation()?.canRecommend) {
+            <span>
+              Выбор по рейтингу пока недоступен.
+              <a routerLink="/comparison">Посмотреть, что осталось заполнить</a>
+            </span>
+          } @else {
+            <span>
+              Отметьте один поток в первом столбце. Если выбор недоступен,
+              <a routerLink="/comparison">проверьте показатели</a>
+              или посмотрите условия выбора без рейтинга.
+            </span>
+          }
         </div>
       }
-    </details>
-    @if (draft.mode !== 'ranked') {
-      <div tuiNotification size="m" appearance="info" class="callout">
-        <strong>Выбран прямой способ выбора</strong>
-        <p>{{ store.familyName(draft.familyId) }}. Рейтинг не применяется.</p>
+      <div class="page-actions">
+        <a class="text-button" routerLink="/comparison">Вернуться к сравнению</a>
+        <button
+          tuiButton
+          size="m"
+          appearance="primary"
+          class="primary"
+          [disabled]="
+            !store.writable() ||
+            !validChoice() ||
+            form.invalid ||
+            (requiresReason() && !draft.justification?.trim())
+          "
+        >
+          Сохранить и заполнить протокол
+        </button>
       </div>
-      <label>
-        Источник основания
-        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
-          <input
-            tuiInput
-            [disabled]="!store.writable()"
-            name="directSource"
-            [(ngModel)]="draft.directBasisEvidence.source"
-          />
-        </tui-textfield>
-      </label>
-      <label>
-        Основание
-        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
-          <textarea
-            tuiTextarea
-            [minRows]="3"
-            [disabled]="!store.writable()"
-            name="directBasis"
-            [(ngModel)]="draft.directBasisEvidence.basis"
-          ></textarea>
-        </tui-textfield>
-      </label>
-    }
-    @if (requiresReason() && !draft.justification?.trim()) {
-      <div tuiNotification size="m" appearance="warning" class="callout warning">
-        <strong>Добавьте обоснование выбора</strong>
-        <p>Без объяснения сохранить окончательный выбор нельзя.</p>
-      </div>
-    }
-    @if (draft.mode !== 'ranked') {
-      <pf-evidence-editor
-        [evidence]="draft.directBasisEvidence"
-        title="Подтверждение основания выбора"
-      />
-    }
-    <div class="page-actions">
-      <a class="text-button" routerLink="/comparison">Вернуться к сравнению</a>
-      <button
-        tuiButton
-        size="m"
-        appearance="primary"
-        class="primary"
-        [disabled]="
-          !store.writable() ||
-          !validChoice() ||
-          form.invalid ||
-          (requiresReason() && !draft.justification?.trim())
-        "
-      >
-        Сохранить выбор
-      </button>
-    </div>
-  </fieldset>
-</form>
+    </fieldset>
+  </form>
+}

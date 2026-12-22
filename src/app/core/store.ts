@@ -26,6 +26,13 @@ export class AnalysisStore {
   readonly operations = signal<Operation[]>([]);
   readonly families = signal<Family[]>([]);
   readonly evaluation = signal<Evaluation | null>(null);
+  readonly rankedFamilies = computed(() =>
+    [...(this.evaluation()?.families ?? [])].sort(
+      (first, second) =>
+        Number(first.admission === 'excluded') - Number(second.admission === 'excluded') ||
+        (first.rank ?? Number.MAX_SAFE_INTEGER) - (second.rank ?? Number.MAX_SAFE_INTEGER),
+    ),
+  );
   readonly matrix = signal<FamilyMatrix | null>(null);
   readonly selection = signal<SelectionInput | null>(null);
   readonly protocol = signal<ProtocolInput | null>(null);
@@ -54,7 +61,7 @@ export class AnalysisStore {
   }
 
   familyName(id: string | null | undefined): string {
-    return this.families().find((f) => f.id === id)?.data.name ?? 'Без семейства';
+    return this.families().find((f) => f.id === id)?.data.name ?? 'Группа не назначена';
   }
   operationName(id: string): string {
     return this.operations().find((o) => o.id === id)?.data.name ?? 'Операция';

@@ -11,14 +11,24 @@ import { TuiHeader } from '@taiga-ui/layout';
   template: `@if (issues().length) {
     <div tuiNotification size="m" [appearance]="appearance()" class="callout">
       <div>
-        <strong>Проверьте следующие данные</strong>
+        <strong>{{ heading() }}</strong>
         @if (missingProductData()) {
           <p>Заполните значение или укажите источник с датой или периодом.</p>
         }
         <ul class="issue-list">
-          @for (issue of issues(); track $index) {
+          @for (group of groups(); track $index) {
+            @let issue = group.issue;
             <li>
-              @if (issue.code === 'PRODUCT_FIELD_MISSING') {
+              @if (issue.code === 'FAMILY_NOT_CONFIRMED') {
+                Проверьте состав группы, её маршрут, начало и конец потока. Подтвердите состав в
+                карточке группы.
+              } @else if (issue.code === 'FAMILIES_REQUIRED') {
+                Объедините изделия с одинаковым маршрутом в группы.
+              } @else if (issue.code === 'PRODUCT_NOT_ASSIGNED') {
+                Выберите группу для каждого изделия.
+              } @else if (issue.code === 'FIELD_REQUIRED' && issue.suggestion) {
+                {{ issue.suggestion }}
+              } @else if (issue.code === 'PRODUCT_FIELD_MISSING') {
                 <span>{{ field(issue) || 'Данные изделия' }}</span>
               } @else {
                 @if (field(issue); as field) {
@@ -29,8 +39,8 @@ import { TuiHeader } from '@taiga-ui/layout';
                   <small>{{ issue.suggestion }}</small>
                 }
               }
-              @if (target(issue); as target) {
-                <a [routerLink]="target">{{ action(issue) }} →</a>
+              @for (link of group.links; track link.path) {
+                <a [routerLink]="link.path">{{ link.title }} →</a>
               }
             </li>
           }
@@ -42,6 +52,26 @@ import { TuiHeader } from '@taiga-ui/layout';
 export class Issues {
   readonly store = inject(AnalysisStore);
   private readonly router = inject(Router);
+  readonly groups = computed(() => {
+    const groups = new Map<string, { issue: Issue; links: { path: string; title: string }[] }>();
+    for (const issue of this.issues()) {
+      const path = this.target(issue);
+      const key = JSON.stringify([
+        issue.code,
+        issue.path,
+        issue.message,
+        issue.suggestion,
+        issue.severity,
+        path ? null : issue.entityId,
+      ]);
+      if (!groups.has(key)) groups.set(key, { issue, links: [] });
+      const group = groups.get(key)!;
+      if (path && !group.links.some((link) => link.path === path)) {
+        group.links.push({ path, title: this.action(issue) });
+      }
+    }
+    return [...groups.values()];
+  });
   readonly appearance = computed(() =>
     this.issues().some((issue) => issue.severity === 'error')
       ? 'negative'
@@ -54,6 +84,7 @@ export class Issues {
   );
   field(issue: Issue): string {
     const labels: Record<string, string> = {
+      salesVolume: 'Объём продаж',
       salesQuantity: 'Количество проданной продукции',
       revenue: 'Выручка',
       rawMaterialCost: 'Затраты на сырьё и материалы',
@@ -79,6 +110,10 @@ export class Issues {
   }
   action(issue: Issue): string {
     const id = issue.entityId;
+    if (id && issue.code === 'PRODUCT_NOT_ASSIGNED') return this.store.productName(id);
+    if (id && issue.path === '/products/route')
+      return 'Указать порядок изготовления — ' + this.store.productName(id);
+    if (id && issue.code === 'FAMILY_NOT_CONFIRMED') return this.store.familyName(id);
     if (
       issue.path.startsWith('/data') &&
       id &&
@@ -101,6 +136,7 @@ export class Issues {
     if (issue.path.startsWith('/selection')) return 'Проверить выбор потока';
     return 'Открыть сведения о предприятии';
   }
+  readonly heading = input('Проверьте следующие данные');
   readonly issues = input<Issue[]>([]);
   target(issue: Issue): string | null {
     const target = this.destination(issue);
@@ -108,6 +144,8 @@ export class Issues {
   }
   private destination(issue: Issue): string | null {
     const id = issue.entityId;
+    if (id && issue.code === 'PRODUCT_NOT_ASSIGNED') return `/assignments/${id}`;
+    if (id && issue.path === '/products/route') return `/routes/${id}`;
     if (
       issue.path.startsWith('/data') &&
       id &&

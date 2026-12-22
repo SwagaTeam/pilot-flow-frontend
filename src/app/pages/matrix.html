@@ -1,4 +1,10 @@
-<a class="back-link" routerLink="/documents">← Документы решения</a>
+@if (kind === 'operations') {
+  <a class="back-link" routerLink="/routes">← К порядку изготовления</a>
+} @else if (kind === 'families') {
+  <a class="back-link" routerLink="/families">← К группам продукции</a>
+} @else {
+  <a class="back-link" routerLink="/selection">← К выбору потока</a>
+}
 <pf-page-heading
   [title]="
     kind === 'families'
@@ -7,11 +13,17 @@
         ? 'Матрица операций'
         : 'Матрица выбора'
   "
-  subtitle="Данные текущей версии. Итоги и расчётные значения получены от сервера."
+  [subtitle]="
+    kind === 'families'
+      ? 'Здесь семейство означает группу изделий. Доход указан в миллионах рублей, время операций — в часах.'
+      : kind === 'operations'
+        ? 'Прочитайте строку слева направо. Числа показывают, на каком этапе выполняется каждая операция.'
+        : 'Сверьте место каждого потока с принятым решением. Выбранный поток выделен в таблице.'
+  "
 />
 @if (kind === 'selection') {
   <div class="table-scroll">
-    <table tuiTable size="m">
+    <table tuiTable size="m" class="matrix-table">
       <thead>
         <tr>
           <th tuiTh>Поток</th>
@@ -23,8 +35,8 @@
         </tr>
       </thead>
       <tbody>
-        @for (family of store.evaluation()?.families; track family.familyId) {
-          <tr>
+        @for (family of store.rankedFamilies(); track family.familyId) {
+          <tr [class.highlight-row]="store.selection()?.familyId === family.familyId">
             <td tuiTd>{{ store.familyName(family.familyId) }}</td>
             <td tuiTd>{{ family.revenueSharePercent | decimal }}</td>
             <td tuiTd>{{ family.marginPercent | decimal }}</td>
@@ -32,17 +44,24 @@
             <td tuiTd>{{ family.rank ?? '—' }}</td>
             <td tuiTd>{{ store.selection()?.familyId === family.familyId ? 'Выбран' : '—' }}</td>
           </tr>
+        } @empty {
+          <tr>
+            <td tuiTd colspan="6">
+              Пока нет потоков.
+              <a routerLink="/families">Проверить группы продукции</a>
+            </td>
+          </tr>
         }
       </tbody>
     </table>
   </div>
 } @else if (kind === 'families') {
   <div class="table-scroll">
-    <table tuiTable size="m">
+    <table tuiTable size="m" class="matrix-table">
       <thead>
         <tr>
           <th tuiTh>Продукция</th>
-          <th tuiTh>Семейство</th>
+          <th tuiTh>Группа продукции</th>
           <th tuiTh>Маржинальный доход, млн ₽</th>
           <th tuiTh>Маржинальность, %</th>
           <th tuiTh>Доля выручки, %</th>
@@ -59,37 +78,60 @@
             <td tuiTd>{{ row.revenueSharePercent | decimal }}</td>
             <td tuiTd>{{ row.routeDurationHours | decimal }}</td>
           </tr>
-        }
-      </tbody>
-    </table>
-  </div>
-} @else {
-  <div tuiNotification size="m" appearance="info" class="callout">
-    <strong>В ячейке показаны позиции операции в маршруте</strong>
-    <p>Повторные вхождения сохраняются: например, «2, 5» означает две отдельные операции.</p>
-  </div>
-  <div class="table-scroll">
-    <table tuiTable size="m">
-      <thead>
-        <tr>
-          <th tuiTh>Продукция</th>
-          @for (operation of store.operations(); track operation.id) {
-            <th tuiTh>{{ operation.data.name }}</th>
-          }
-        </tr>
-      </thead>
-      <tbody>
-        @for (product of store.products(); track product.id) {
+        } @empty {
           <tr>
-            <td tuiTd>{{ product.data.name }}</td>
-            @for (operation of store.operations(); track operation.id) {
-              <td tuiTd>{{ positions(product.id, operation.id) }}</td>
-            }
+            <td tuiTd colspan="6">
+              Пока нет данных.
+              <a routerLink="/products">Перейти к продукции</a>
+            </td>
           </tr>
         }
       </tbody>
     </table>
   </div>
+} @else {
+  @if (!store.operations().length) {
+    <div class="empty">
+      <h2>Пока нет операций</h2>
+      <a routerLink="/operations">Перейти к списку операций</a>
+    </div>
+  } @else {
+    <div tuiNotification size="m" appearance="info" class="callout">
+      <span>
+        «2, 5» означает, что операция выполняется дважды, на втором и пятом этапах. Прочерк
+        означает, что её нет в маршруте.
+      </span>
+    </div>
+    <div class="table-scroll">
+      <table tuiTable size="m" class="matrix-table">
+        <thead>
+          <tr>
+            <th tuiTh>Продукция</th>
+            @for (operation of store.operations(); track operation.id) {
+              <th tuiTh>{{ operation.data.name }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (product of store.products(); track product.id) {
+            <tr>
+              <td tuiTd>{{ product.data.name }}</td>
+              @for (operation of store.operations(); track operation.id) {
+                <td tuiTd>{{ positions(product.id, operation.id) }}</td>
+              }
+            </tr>
+          } @empty {
+            <tr>
+              <td tuiTd [attr.colspan]="store.operations().length + 1">
+                Пока нет данных.
+                <a routerLink="/products">Перейти к продукции</a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
 }
 <div class="page-actions">
   <a class="text-button" routerLink="/documents">К документам решения</a>

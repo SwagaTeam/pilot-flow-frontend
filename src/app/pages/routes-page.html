@@ -1,13 +1,7 @@
 @if (id) {
   <a class="back-link" routerLink="/routes">← Порядок изготовления продукции</a>
   <pf-page-heading title="Порядок изготовления изделия" [subtitle]="store.productName(id)" />
-  <div tuiNotification size="m" appearance="info" class="callout">
-    <strong>Порядок и повторения операций имеют значение</strong>
-    <p>
-      Укажите рабочее место и длительность каждого вхождения. Одна операция может встречаться
-      несколько раз.
-    </p>
-  </div>
+
   @if (route(); as route) {
     <form pfEditForm (ngSubmit)="save()">
       <fieldset [disabled]="!store.writable()">
@@ -38,6 +32,19 @@
     title="Порядок изготовления продукции"
     subtitle="Для каждого изделия укажите, какие операции выполняются и в каком порядке. Например: резка → сварка → окраска."
   />
+  @if (!store.operations().length && store.writable()) {
+    <div tuiNotification size="m" appearance="info" class="callout">
+      <span>
+        Чтобы собрать маршрут, сначала
+        <a routerLink="/operations/new">добавьте операции</a>
+        .
+      </span>
+    </div>
+  }
+  <p class="table-note">
+    В часах показана длительность операций. В днях — весь срок изготовления с ожиданиями из карточки
+    изделия.
+  </p>
   <div class="table-scroll">
     <table tuiTable size="m">
       <thead>
@@ -45,8 +52,8 @@
           <th tuiTh>Продукция</th>
           <th tuiTh>Группа продукции</th>
           <th tuiTh>Время маршрута, ч</th>
-          <th tuiTh>Календарные дни</th>
-          <th tuiTh></th>
+          <th tuiTh>Срок, дней</th>
+          <th tuiTh>Действие</th>
         </tr>
       </thead>
       <tbody>
@@ -56,7 +63,11 @@
             <td tuiTd>{{ store.familyOf(product.id)?.data?.name || 'Не назначено' }}</td>
             <td tuiTd>{{ duration(product.id) | decimal }}</td>
             <td tuiTd>{{ product.data.calendarDurationDays | decimal }}</td>
-            <td tuiTd><a [routerLink]="['/routes', product.id]">Заполнить операции</a></td>
+            <td tuiTd>
+              <a [routerLink]="['/routes', product.id]">
+                {{ store.writable() ? 'Указать порядок' : 'Посмотреть' }}
+              </a>
+            </td>
           </tr>
         } @empty {
           <tr>
@@ -70,9 +81,9 @@
       </tbody>
     </table>
   </div>
-  <p><a routerLink="/operations">Открыть справочник операций →</a></p>
+
   <details>
-    <summary>Справочник операций · {{ store.operations().length }}</summary>
+    <summary>Общий список операций ({{ store.operations().length }})</summary>
     <div class="table-scroll">
       <table tuiTable size="m">
         <thead>
@@ -91,29 +102,31 @@
         </tbody>
       </table>
     </div>
-    <form class="toolbar" #opForm="ngForm" (ngSubmit)="addOperation()">
-      <label>
-        Новая операция
-        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
-          <input tuiInput name="operationName" required [(ngModel)]="operationName" />
-        </tui-textfield>
-      </label>
-      <label>
-        Рабочее место
-        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
-          <input tuiInput name="workplace" [(ngModel)]="workplace" />
-        </tui-textfield>
-      </label>
-      <button
-        tuiButton
-        size="m"
-        appearance="secondary-grayscale"
-        class="button"
-        [disabled]="!store.writable() || opForm.invalid"
-      >
-        Добавить
-      </button>
-    </form>
+    @if (store.writable()) {
+      <form class="toolbar" #opForm="ngForm" (ngSubmit)="addOperation()">
+        <label>
+          Новая операция
+          <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+            <input tuiInput name="operationName" required [(ngModel)]="operationName" />
+          </tui-textfield>
+        </label>
+        <label>
+          Рабочее место
+          <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+            <input tuiInput name="workplace" [(ngModel)]="workplace" />
+          </tui-textfield>
+        </label>
+        <button
+          tuiButton
+          size="m"
+          appearance="secondary-grayscale"
+          class="button"
+          [disabled]="!store.writable() || opForm.invalid"
+        >
+          Добавить
+        </button>
+      </form>
+    }
   </details>
   <div class="page-actions">
     <a class="text-button" routerLink="/matrix/operations">Матрица операций</a>

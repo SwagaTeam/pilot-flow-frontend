@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { TuiInput, TuiDataList, TuiCheckbox, TuiNotification, TuiButton } from '@taiga-ui/core';
 import { TuiTextarea, TuiSelect, TuiChevron } from '@taiga-ui/kit';
 import { ChoiceLabel } from '../shared/choice-label';
@@ -16,6 +17,7 @@ import { PageHeading, Issues } from '../shared/ui';
 @Component({
   selector: 'pf-product-editor',
   imports: [
+    DatePipe,
     TuiInput,
     TuiDataList,
     TuiCheckbox,

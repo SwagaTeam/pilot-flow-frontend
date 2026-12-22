@@ -11,6 +11,8 @@ import { TuiAsideComponent, TuiAsideItemDirective } from '@taiga-ui/layout';
 import {
   Component,
   DestroyRef,
+  ElementRef,
+  viewChild,
   HostListener,
   computed,
   effect,
@@ -59,14 +61,21 @@ export class App {
   readonly step = computed(() => stepForUrl(this.url()));
   private readonly dialogs = inject(TuiDialogService);
   private readonly destroyRef = inject(DestroyRef);
-  readonly sectionIndex = computed(() =>
-    Math.max(
-      0,
-      this.step()?.sections.findIndex((section) => this.activeSection(section.path)) ?? 0,
-    ),
+  readonly sectionIndex = computed(
+    () => this.step()?.sections.findIndex((section) => this.activeSection(section.path)) ?? -1,
   );
 
+  @HostListener('document:keydown.escape')
+  closeMenu(): void {
+    this.menuOpen.set(false);
+  }
+
+  private readonly errorPanel = viewChild<ElementRef<HTMLElement>>('errorPanel');
+
   constructor() {
+    effect(() => {
+      if (this.store.error()) this.errorPanel()?.nativeElement.focus();
+    });
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (event instanceof NavigationEnd) {
         this.url.set(event.urlAfterRedirects);

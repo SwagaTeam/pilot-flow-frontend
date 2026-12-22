@@ -136,6 +136,13 @@ describe('Pilot Flow route integration', () => {
         expect(row.lastElementChild?.textContent?.trim()).toMatch(/^\d(,5)?$/);
       }
     }
+    const toggle: HTMLButtonElement = fixture.nativeElement.querySelector('.scale button');
+    toggle.click();
+    fixture.detectChanges();
+    expect(table.querySelectorAll('tr.example-match')).toHaveLength(6);
+    toggle.click();
+    fixture.detectChanges();
+    expect(table.querySelectorAll('tr.example-match')).toHaveLength(0);
     expect(fixture.nativeElement.querySelector('.example .sum dd').textContent).toContain(
       '11 баллов',
     );
@@ -197,7 +204,7 @@ describe('Pilot Flow route integration', () => {
       ['/matrix/selection', 'Матрица выбора'],
       ['/validation', 'Что осталось заполнить'],
       ['/operations', 'Список производственных операций'],
-      ['/operations/new', 'Список производственных операций'],
+      ['/operations/new', 'Новая операция'],
       ['/rules', 'Как считаются баллы'],
       ['/connection', 'Мои анализы'],
     ];

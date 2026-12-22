@@ -74,14 +74,21 @@ export class SelectionPage {
   }
   requiresReason(): boolean {
     return (
+      !!this.draft.familyId &&
       this.draft.mode === 'ranked' &&
       (this.store.evaluation()?.families.find((f) => f.familyId === this.draft.familyId)?.rank !==
         1 ||
         (this.store.evaluation()?.leaderFamilyIds.length ?? 0) > 1)
     );
   }
+  selectRanked(familyId: string): void {
+    this.draft.familyId = familyId;
+    this.draft.mode = 'ranked';
+    this.draft.dominantProductId = null;
+  }
+
   async save(): Promise<void> {
     await this.store.save('/selection', this.draft, this.etag);
-    if (!this.store.error()) await this.router.navigateByUrl('/documents');
+    if (!this.store.error()) await this.router.navigateByUrl('/protocol');
   }
 }

@@ -2,11 +2,18 @@
   title="В какую группу включить изделие"
   [subtitle]="store.productName(id) + '. Выберите группу с таким же порядком операций.'"
 />
-<div tuiNotification size="m" appearance="info" class="callout">
-  <strong>Маршрут позиции: {{ routeLabel() }}</strong>
-  <p>
-    Проверяется последовательность, включая повторения. Позиция может входить только в одно группу.
-  </p>
+<div class="guide-note">
+  @if (route()?.steps?.length) {
+    <strong>{{ routeLabel() }}</strong>
+    <p>
+      Порядок операций должен совпадать, включая повторы. Изделие может входить только в одну
+      группу.
+    </p>
+  } @else if (route()) {
+    <a [routerLink]="['/routes', id]">Укажите порядок изготовления изделия</a>
+  } @else {
+    Загружаем операции…
+  }
 </div>
 <h2>Созданные группы продукции</h2>
 <div class="table-scroll">
@@ -25,12 +32,11 @@
           <td tuiTd>
             {{ compatibility(option) }}
             <pf-issues [issues]="option.issues" />
-            @if (store.familyOf(id)?.id === option.familyId) {
-              <small>Текущее группу продукции</small>
-            }
           </td>
           <td tuiTd>
-            @if (option.canAssign) {
+            @if (store.familyOf(id)?.id === option.familyId) {
+              Уже в группе
+            } @else if (option.canAssign && store.version()?.state === 'draft') {
               <button
                 tuiButton
                 size="s"
@@ -39,7 +45,7 @@
                 [disabled]="!store.writable()"
                 (click)="assign(option.familyId)"
               >
-                Назначить в «{{ store.familyName(option.familyId) }}»
+                Выбрать группу
               </button>
             } @else {
               <span class="muted">Недоступно</span>
@@ -48,13 +54,15 @@
         </tr>
       } @empty {
         <tr>
-          <td tuiTd colspan="3">Варианты назначения пока не загружены.</td>
+          <td tuiTd colspan="3">
+            {{ options() ? 'Пока нет групп для выбора.' : 'Проверяем группы…' }}
+          </td>
         </tr>
       }
     </tbody>
   </table>
 </div>
-@if (options()?.canCreateSeparateFamily) {
+@if (store.writable() && options()?.canCreateSeparateFamily) {
   <div class="inline-action">
     <a
       tuiButton
@@ -64,23 +72,24 @@
       routerLink="/families/new"
       [queryParams]="{ product: id }"
     >
-      Создать отдельное группу
+      Создать отдельную группу
     </a>
     <span class="muted">
       Название, границы и пояснение разделения задаются на следующем экране.
     </span>
   </div>
 }
-<div tuiNotification size="m" appearance="warning" class="callout warning">
-  <strong>Разделение похожих изделий нужно объяснить</strong>
-  <p>
-    Совпадение маршрутов предполагает общую группу. Разделение требует пояснения; его нужно
-    подтвердить при проверке группы.
-  </p>
-</div>
+@if (options()?.canCreateSeparateFamily && store.writable()) {
+  <div tuiNotification size="m" appearance="info" class="callout">
+    <span>
+      Если порядок операций совпадает, а группы нужны разные, объясните причину в карточке новой
+      группы.
+    </span>
+  </div>
+}
 <div class="page-actions">
-  <a class="text-button" routerLink="/families">Вернуться к группы продукциим</a>
-  @if (store.familyOf(id)) {
+  <a class="text-button" routerLink="/families">← К списку групп</a>
+  @if (store.familyOf(id) && store.version()?.state === 'draft') {
     <button
       tuiButton
       size="s"
@@ -89,7 +98,7 @@
       [disabled]="!store.writable()"
       (click)="assign(null)"
     >
-      Исключить из текущего группы продукции
+      Исключить из текущей группы
     </button>
   }
 </div>

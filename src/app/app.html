@@ -4,6 +4,14 @@
   } @else {
     <a href="#content" class="skip-link">К содержимому</a>
     <div class="app-shell">
+      @if (menuOpen()) {
+        <button
+          type="button"
+          class="menu-shade"
+          aria-label="Закрыть меню"
+          (click)="menuOpen.set(false)"
+        ></button>
+      }
       <aside
         class="sidebar"
         [tuiNavigationAside]="true"
@@ -33,14 +41,20 @@
           <a tuiAsideItem iconStart="@tui.folders" routerLink="/connection">Мои анализы</a>
         </nav>
         <div>
-          <p class="sidebar-title">Подготовка анализа</p>
+          <p class="sidebar-title">{{ store.version() ? 'Шаги анализа' : 'Как выбрать поток' }}</p>
+          @if (!store.version()) {
+            <p class="nav-hint">Откройте или создайте анализ, чтобы перейти к шагам.</p>
+          }
           <nav class="analysis-nav" aria-label="Шесть шагов выбора потока">
             @for (item of steps; track item.number) {
               <a
                 class="step-link"
-                [routerLink]="store.version() ? item.path : '/connection'"
-                [class.active]="step()?.number === item.number"
-                [attr.aria-current]="step()?.number === item.number ? 'step' : null"
+                [routerLink]="store.version() ? item.path : null"
+                [attr.aria-disabled]="store.version() ? null : true"
+                [class.active]="store.version() && step()?.number === item.number"
+                [attr.aria-current]="
+                  store.version() && step()?.number === item.number ? 'step' : null
+                "
               >
                 <span class="step-number">{{ item.number }}</span>
                 <span>
@@ -85,27 +99,30 @@
               [attr.aria-expanded]="menuOpen()"
               (click)="menuOpen.set(!menuOpen())"
             ></button>
-            <a routerLink="/connection">Анализы</a>
-            <tui-icon icon="@tui.chevron-right" />
-            <strong>
-              {{
-                isAdmin()
-                  ? 'Администрирование'
-                  : store.version()?.data?.enterpriseName || 'Выбор пилотного потока'
-              }}
-            </strong>
+            @if (isAdmin()) {
+              <strong>Администрирование</strong>
+            } @else if (url().startsWith('/connection')) {
+              <strong>Выбор пилотного потока</strong>
+            } @else {
+              <a routerLink="/connection">Мои анализы</a>
+              <tui-icon icon="@tui.chevron-right" />
+              <strong>{{ store.version()?.data?.title || 'Методика расчёта' }}</strong>
+              @if (store.version() && step(); as current) {
+                <span class="step-counter">Шаг {{ current.number }} из {{ steps.length }}</span>
+              }
+            }
           </div>
           @if (isAdmin()) {
             @if (changes.dirty()) {
               <span class="save-state pending" role="status">Есть неопубликованные изменения</span>
             }
-          } @else if (store.version(); as version) {
+          } @else if (!url().startsWith('/connection') && store.version(); as version) {
             <div class="header-status">
               <span class="save-state" [class.pending]="changes.dirty()" role="status">
                 @if (store.saving()) {
                   Сохраняем…
                 } @else if (changes.dirty()) {
-                  Есть изменения
+                  Не сохранено
                 } @else if (version.state === 'fixed') {
                   Только просмотр
                 } @else {
@@ -121,7 +138,7 @@
         </header>
         <main id="content" class="content" tabindex="-1">
           @if (store.version() && step(); as current) {
-            @if (current.sections.length) {
+            @if (current.sections.length && sectionIndex() >= 0) {
               <tui-tabs class="sheet-tabs" [activeItemIndex]="sectionIndex()">
                 @for (section of current.sections; track section.path) {
                   <a
@@ -134,9 +151,19 @@
                   </a>
                 }
               </tui-tabs>
+              <nav class="mobile-sections" aria-label="Листы текущего шага">
+                @for (section of current.sections; track section.path) {
+                  <a
+                    [routerLink]="section.path"
+                    [attr.aria-current]="activeSection(section.path) ? 'page' : null"
+                  >
+                    {{ section.label }}
+                  </a>
+                }
+              </nav>
             }
           }
-          <div class="content-body">
+          <div class="content-body" [class.read-only]="store.version()?.state === 'fixed'">
             @if (session.problem()) {
               <div tuiNotification appearance="warning" size="m" class="callout">
                 <div>
@@ -148,7 +175,15 @@
               </div>
             }
             @if (!isAdmin() && store.error(); as error) {
-              <div tuiNotification appearance="negative" size="m" class="error-panel">
+              <div
+                tuiNotification
+                appearance="negative"
+                size="m"
+                class="error-panel"
+                role="alert"
+                #errorPanel
+                tabindex="-1"
+              >
                 <div>
                   <strong>{{ error.message }}</strong>
                   <pf-issues [issues]="error.issues" />
@@ -184,7 +219,10 @@
               </div>
             }
             @if (
-              !isAdmin() && store.version()?.state === 'fixed' && !url().startsWith('/connection')
+              !isAdmin() &&
+              store.version()?.state === 'fixed' &&
+              !url().startsWith('/connection') &&
+              !url().startsWith('/documents')
             ) {
               <div tuiNotification appearance="info" size="m" class="callout">
                 <div>

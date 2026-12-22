@@ -44,12 +44,33 @@ export class EvaluationPage {
   private explanationDialog?: Subscription;
   readonly criterionNames = criterionNames;
   readonly view = signal<'data' | 'scores'>('data');
-  readonly rows = computed(() =>
-    [...(this.store.evaluation()?.families ?? [])].sort(
-      (first, second) =>
-        Number(first.admission === 'excluded') - Number(second.admission === 'excluded') ||
-        (first.rank ?? Number.MAX_SAFE_INTEGER) - (second.rank ?? Number.MAX_SAFE_INTEGER),
-    ),
+  readonly rows = this.store.rankedFamilies;
+  readonly checks = computed(() => {
+    const issues = this.store.validation()?.issues ?? [];
+    return [
+      { title: 'Исправьте ошибки', items: issues.filter((issue) => issue.severity === 'error') },
+      {
+        title: 'Проверьте предупреждения',
+        items: issues.filter((issue) => issue.severity === 'warning'),
+      },
+      { title: 'Пояснения', items: issues.filter((issue) => issue.severity === 'info') },
+    ];
+  });
+  readonly columns: { key: CriterionScore['criterion']; title: string; percent: boolean }[] = [
+    { key: 'revenueShare', title: 'Доля выручки', percent: true },
+    { key: 'margin', title: 'Маржинальность', percent: true },
+    { key: 'salesGrowth', title: 'Рост продаж', percent: true },
+    { key: 'load', title: 'Загрузка', percent: true },
+    { key: 'productionType', title: 'Тип производства', percent: false },
+    { key: 'labor', title: 'Трудоёмкость', percent: false },
+  ];
+  readonly scoreRows = computed(() =>
+    this.rows().map((family) => ({
+      family,
+      cells: this.columns.map((column) =>
+        family.scores.find((score) => score.criterion === column.key),
+      ),
+    })),
   );
 
   remainingTasks(): { path: string; label: string }[] {
@@ -86,7 +107,7 @@ export class EvaluationPage {
       }
     }
     if (this.store.evaluation()?.issues.some((issue) => issue.severity === 'error')) {
-      tasks.push({ path: '/products', label: 'Сверить общую выручку с продукцией' });
+      tasks.push({ path: '/validation', label: 'Открыть список ошибок' });
     }
     return tasks;
   }

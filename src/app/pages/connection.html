@@ -1,13 +1,21 @@
 <div class="page-title-row">
   <pf-page-heading
     title="Мои анализы"
-    subtitle="Работа по выбору пилотного потока для каждого предприятия."
+    subtitle="Откройте черновик, чтобы продолжить работу. В принятых решениях можно скачать документы."
   />
-  <button tuiButton size="m" iconStart="@tui.plus" [disabled]="busy()" (click)="creating.set(true)">
-    Новый анализ
-  </button>
+  @if (!creating() && (analyses().length || appliedSearch)) {
+    <button
+      tuiButton
+      size="m"
+      iconStart="@tui.plus"
+      [disabled]="busy()"
+      (click)="creating.set(true)"
+    >
+      Новый анализ
+    </button>
+  }
 </div>
-@if (creating() || (!busy() && !analyses().length)) {
+@if (creating() || (!busy() && !appliedSearch && !analyses().length)) {
   <section class="create-analysis">
     <h2>Новый анализ предприятия</h2>
     <small>Например: «Выбор потока — завод Север, декабрь 2026».</small>
@@ -25,10 +33,15 @@
           />
         </tui-textfield>
       </label>
-      <button tuiButton size="m" [loading]="busy()" [disabled]="busy() || createForm.invalid">
+      <button
+        tuiButton
+        size="m"
+        [loading]="busy()"
+        [disabled]="busy() || createForm.invalid || !title.trim()"
+      >
         Начать анализ
       </button>
-      @if (analyses().length) {
+      @if (analyses().length || appliedSearch) {
         <button tuiButton appearance="flat" size="m" type="button" (click)="creating.set(false)">
           Отмена
         </button>
@@ -43,23 +56,37 @@
       <input tuiInput name="search" [(ngModel)]="search" placeholder="Найти по названию анализа" />
     </tui-textfield>
   </label>
-  <span class="muted">Работ: {{ analyses().length }}</span>
+  <span class="muted" role="status">
+    {{ appliedSearch ? 'Найдено' : 'Работ' }}: {{ analyses().length }}
+  </span>
   <button
     tuiButton
     appearance="secondary-grayscale"
     size="m"
-    iconStart="@tui.refresh-cw"
+    [iconStart]="search.trim() || appliedSearch ? '@tui.search' : '@tui.refresh-cw'"
     [disabled]="busy()"
   >
-    Обновить
+    {{ search.trim() || appliedSearch ? 'Найти' : 'Обновить' }}
   </button>
+  @if (appliedSearch) {
+    <button
+      tuiButton
+      appearance="flat"
+      size="m"
+      type="button"
+      [disabled]="busy()"
+      (click)="search = ''; load()"
+    >
+      Показать все
+    </button>
+  }
   <button tuiButton appearance="flat" size="m" type="button" (click)="logout()">Выйти</button>
 </form>
 <div class="table-scroll">
   <table tuiTable size="m">
     <thead>
       <tr>
-        <th tuiTh>Предприятие и анализ</th>
+        <th tuiTh>Анализ и предприятие</th>
         <th tuiTh>Обновлён</th>
         <th tuiTh>Состояние</th>
         <th tuiTh class="number">Действия</th>
@@ -70,18 +97,18 @@
         <tr>
           <td tuiTd>
             <span class="analysis-title">
-              {{ analysis.version.data.enterpriseName || 'Предприятие не указано' }}
+              {{ analysis.version.data.title }}
             </span>
-            <small>{{ analysis.version.data.title }}</small>
+            <small>{{ analysis.version.data.enterpriseName || 'Предприятие не указано' }}</small>
           </td>
           <td tuiTd class="nowrap">
-            {{ analysis.version.updatedAt | date: 'dd.MM.yyyy' }}
+            {{ analysis.version.updatedAt | date: 'dd.MM.yyyy HH:mm' }}
             <small>Версия {{ analysis.version.versionNumber }}</small>
           </td>
           <td tuiTd>
             <span
               tuiBadge
-              size="s"
+              size="m"
               [appearance]="analysis.version.state === 'draft' ? 'neutral' : 'positive'"
             >
               {{ analysis.version.state === 'draft' ? 'Черновик' : 'Решение принято' }}
@@ -94,9 +121,10 @@
                 appearance="flat"
                 size="s"
                 [disabled]="busy()"
+                [attr.aria-expanded]="selectedAnalysis()?.id === analysis.id"
                 (click)="history(analysis)"
               >
-                Версии
+                {{ selectedAnalysis()?.id === analysis.id ? 'Скрыть версии' : 'Версии' }}
               </button>
               <button
                 tuiButton
@@ -106,11 +134,40 @@
                 [disabled]="busy()"
                 (click)="open(analysis)"
               >
-                Открыть
+                {{ analysis.version.state === 'fixed' ? 'Документы' : 'Открыть' }}
               </button>
             </div>
           </td>
         </tr>
+        @if (selectedAnalysis()?.id === analysis.id) {
+          <tr class="history-row">
+            <td tuiTd colspan="4">
+              <section class="history-panel">
+                <h3>История версий</h3>
+                @for (version of versions(); track version.id) {
+                  <div class="document-row">
+                    <div>
+                      <strong>Версия {{ version.versionNumber }}</strong>
+                      <p>
+                        {{ version.updatedAt | date: 'dd.MM.yyyy HH:mm' }} ·
+                        {{ version.state === 'draft' ? 'Черновик' : 'Решение принято' }}
+                      </p>
+                    </div>
+                    <button
+                      tuiButton
+                      appearance="secondary-grayscale"
+                      size="s"
+                      [disabled]="busy()"
+                      (click)="open(analysis, version)"
+                    >
+                      Открыть версию
+                    </button>
+                  </div>
+                }
+              </section>
+            </td>
+          </tr>
+        }
       } @empty {
         <tr>
           <td tuiTd colspan="4">
@@ -119,14 +176,14 @@
                 {{
                   busy()
                     ? 'Загружаем работы'
-                    : search
+                    : appliedSearch
                       ? 'Ничего не найдено'
                       : 'Здесь появятся ваши анализы'
                 }}
               </h2>
               <p>
                 {{
-                  search
+                  appliedSearch
                     ? 'Попробуйте другое название.'
                     : 'Создайте первый анализ, чтобы внести данные предприятия.'
                 }}
@@ -138,28 +195,3 @@
     </tbody>
   </table>
 </div>
-@if (selectedAnalysis(); as analysis) {
-  <section class="history-panel">
-    <h2>Версии: {{ analysis.version.data.title }}</h2>
-    @for (version of versions(); track version.id) {
-      <div class="document-row">
-        <div>
-          <strong>Версия {{ version.versionNumber }}</strong>
-          <p>
-            {{ version.updatedAt | date: 'dd.MM.yyyy HH:mm' }} ·
-            {{ version.state === 'draft' ? 'Черновик' : 'Решение принято' }}
-          </p>
-        </div>
-        <button
-          tuiButton
-          appearance="secondary-grayscale"
-          size="s"
-          [disabled]="busy()"
-          (click)="open(analysis, version)"
-        >
-          Открыть версию
-        </button>
-      </div>
-    }
-  </section>
-}

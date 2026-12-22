@@ -1,6 +1,6 @@
 <pf-page-heading
   title="О предприятии"
-  subtitle="Начните с общих сведений. На следующих листах вы заполните продукцию, сравните потоки и подготовите протокол выбора."
+  subtitle="Укажите дату начала проекта и выручку предприятия. По ней рассчитаем долю каждой группы продукции."
 />
 <div class="input-guide">
   <span>
@@ -40,7 +40,7 @@
               type="date"
               name="projectStartDate"
               [(ngModel)]="draft.projectStartDate"
-              (ngModelChange)="draft.projectStartDate = $event || null"
+              (ngModelChange)="draft.projectStartDate = $event || null; periodsFilled = false"
             />
           </tui-textfield>
           <small>От этой даты зависят периоды финансовых данных и трудоёмкости.</small>
@@ -74,7 +74,7 @@
           <small>За 12 месяцев, включая продукцию, которая не участвует в сравнении.</small>
         </label>
         <label>
-          По каким данным ведётся учёт
+          Источник финансовых данных
           <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
             <input
               tuiInput
@@ -98,9 +98,17 @@
           [disabled]="!draft.projectStartDate"
           (click)="fillPeriods()"
         >
-          Подставить 12 и 6 месяцев до начала проекта
+          Заполнить первые два периода
         </button>
-        <small>Периоды плана и прогноза укажите отдельно.</small>
+        <small role="status">
+          @if (!draft.projectStartDate) {
+            Сначала укажите дату начала проекта.
+          } @else if (periodsFilled) {
+            Даты заполнены. Периоды плана и прогноза укажите вручную.
+          } @else {
+            Кнопка заменит даты выручки и трудоёмкости по дате начала проекта.
+          }
+        </small>
       </div>
       <div class="form-grid">
         @for (period of periods; track period.key) {
@@ -144,7 +152,7 @@
     <section class="form-section">
       <div class="section-heading">
         <span class="section-marker">3</span>
-        <h2>Полнота перечня продукции</h2>
+        <h2>Вся ли продукция вошла в анализ</h2>
       </div>
       <p>Эти сведения можно дополнить после заполнения листа «Продукция и выручка».</p>
       <label class="check-label">
@@ -177,7 +185,7 @@
       />
     </section>
     <details class="help-details">
-      <summary>Участники работы и дополнительные сведения</summary>
+      <summary>Реквизиты предприятия, участники и выводы для протокола</summary>
       <div class="form-grid">
         <label>
           Название этой работы
@@ -227,97 +235,137 @@
           </tui-textfield>
         </label>
       </div>
-      <h2>Кто участвует в выборе потока</h2>
-      <div class="table-scroll">
-        <table tuiTable size="m">
-          <thead>
-            <tr>
-              <th tuiTh>Роль</th>
-              <th tuiTh>ФИО</th>
-              <th tuiTh>Должность</th>
-              <th tuiTh>Действие</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (person of draft.participants; track $index; let index = $index) {
-              <tr>
-                <td tuiTd>
-                  <tui-textfield
-                    tuiChevron
-                    tuiTextfieldSize="m"
-                    [tuiTextfieldCleaner]="false"
-                    [stringify]="participantRoles | choiceLabel"
-                  >
-                    <input
-                      tuiSelect
-                      [disabled]="!store.writable()"
-                      [name]="'role' + index"
-                      [(ngModel)]="person.role"
-                      aria-label="Роль участника"
-                      placeholder="Выберите значение"
-                    />
-                    <tui-data-list *tuiDropdown>
-                      @for (choice of participantRoles; track $index) {
-                        <button tuiOption type="button" [value]="choice.value">
-                          {{ choice.label }}
+      <section class="participants" aria-labelledby="participants-heading">
+        <div class="participants-heading">
+          <h2 id="participants-heading">Кто участвует в выборе потока</h2>
+          @if (store.version()?.state === 'draft') {
+            <button
+              #addPerson
+              tuiButton
+              size="m"
+              appearance="secondary"
+              iconStart="@tui.plus"
+              type="button"
+              data-changes
+              (click)="addParticipant()"
+            >
+              Добавить участника
+            </button>
+          }
+        </div>
+        @if (draft.participants.length) {
+          <div class="participants-sheet">
+            <table aria-labelledby="participants-heading">
+              <thead>
+                <tr>
+                  <th scope="col" class="participant-number">№</th>
+                  <th scope="col">ФИО</th>
+                  <th scope="col" class="participant-position">Должность</th>
+                  <th scope="col" class="participant-role">Роль в выборе потока</th>
+                  @if (store.version()?.state === 'draft') {
+                    <th scope="col" class="participant-action">
+                      <span class="sr-only">Действие</span>
+                    </th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (person of draft.participants; track person; let index = $index) {
+                  <tr>
+                    <th scope="row" class="participant-number">
+                      <span class="mobile-label">Участник</span>
+                      {{ index + 1 }}
+                    </th>
+                    <td>
+                      <label>
+                        <span class="mobile-label">ФИО</span>
+                        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                          <input
+                            #personName
+                            tuiInput
+                            [disabled]="!store.writable()"
+                            [(ngModel)]="person.fullName"
+                            [ngModelOptions]="{ standalone: true }"
+                            [attr.aria-label]="'ФИО участника ' + (index + 1)"
+                            placeholder="Фамилия, имя, отчество"
+                          />
+                        </tui-textfield>
+                      </label>
+                    </td>
+                    <td>
+                      <label>
+                        <span class="mobile-label">Должность</span>
+                        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+                          <input
+                            tuiInput
+                            [disabled]="!store.writable()"
+                            [(ngModel)]="person.position"
+                            [ngModelOptions]="{ standalone: true }"
+                            [attr.aria-label]="'Должность участника ' + (index + 1)"
+                            placeholder="Начальник цеха"
+                          />
+                        </tui-textfield>
+                      </label>
+                    </td>
+                    <td>
+                      <label>
+                        <span class="mobile-label">Роль в выборе потока</span>
+                        <tui-textfield
+                          tuiChevron
+                          tuiTextfieldSize="m"
+                          [tuiTextfieldCleaner]="false"
+                          [stringify]="participantRoles | choiceLabel"
+                        >
+                          <input
+                            tuiSelect
+                            [disabled]="!store.writable()"
+                            [(ngModel)]="person.role"
+                            [ngModelOptions]="{ standalone: true }"
+                            [attr.aria-label]="'Роль участника ' + (index + 1)"
+                            placeholder="Выберите роль"
+                          />
+                          <tui-data-list *tuiDropdown>
+                            @for (choice of participantRoles; track choice.value) {
+                              <button tuiOption type="button" [value]="choice.value">
+                                {{ choice.label }}
+                              </button>
+                            }
+                          </tui-data-list>
+                        </tui-textfield>
+                      </label>
+                    </td>
+                    @if (store.version()?.state === 'draft') {
+                      <td class="participant-action">
+                        <button
+                          tuiButton
+                          size="s"
+                          appearance="flat-grayscale"
+                          iconStart="@tui.trash-2"
+                          type="button"
+                          data-changes
+                          [attr.aria-label]="
+                            'Убрать участника ' + (index + 1) + ' ' + (person.fullName || '')
+                          "
+                          (click)="removeParticipant(index)"
+                        >
+                          Убрать
                         </button>
-                      }
-                    </tui-data-list>
-                  </tui-textfield>
-                </td>
-                <td tuiTd>
-                  <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
-                    <input
-                      tuiInput
-                      [disabled]="!store.writable()"
-                      [name]="'name' + index"
-                      [(ngModel)]="person.fullName"
-                      aria-label="ФИО участника"
-                    />
-                  </tui-textfield>
-                </td>
-                <td tuiTd>
-                  <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
-                    <input
-                      tuiInput
-                      [disabled]="!store.writable()"
-                      [name]="'position' + index"
-                      [(ngModel)]="person.position"
-                      aria-label="Должность участника"
-                    />
-                  </tui-textfield>
-                </td>
-                <td tuiTd>
-                  <button
-                    tuiButton
-                    size="s"
-                    appearance="flat"
-                    type="button"
-                    data-changes
-                    class="text-button"
-                    (click)="draft.participants.splice(index, 1)"
-                  >
-                    Убрать участника
-                  </button>
-                </td>
-              </tr>
-            } @empty {
-              <tr><td tuiTd colspan="4">Участники пока не указаны.</td></tr>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="participants-empty">
+            Участники пока не указаны.
+            @if (store.version()?.state === 'draft') {
+              Добавьте тех, кто готовит данные, составляет протокол или принимает решение.
             }
-          </tbody>
-        </table>
-      </div>
-      <button
-        tuiButton
-        size="m"
-        appearance="secondary-grayscale"
-        type="button"
-        data-changes
-        class="button"
-        (click)="draft.participants.push({ fullName: null, position: null, role: 'specialist' })"
-      >
-        Добавить участника
-      </button>
+          </p>
+        }
+      </section>
       <label class="section">
         Выводы по группам продукции
         <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
@@ -344,7 +392,13 @@
       </label>
     </details>
     <div class="page-actions">
-      <span class="muted">Можно сохранить уже известные данные и дополнить их позже.</span>
+      <span class="muted">
+        {{
+          form.invalid
+            ? 'Проверьте сумму выручки, название работы и ИНН в реквизитах.'
+            : 'Сведения можно дополнить позже.'
+        }}
+      </span>
       <button
         tuiButton
         size="m"

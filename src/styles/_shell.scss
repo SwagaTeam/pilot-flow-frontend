@@ -5,7 +5,7 @@
   min-block-size: 100dvh;
 }
 .app-shell > .sidebar[tuiNavigationAside] {
-  --tui-theme-color: var(--tui-background-neutral-1);
+  --tui-theme-color: var(--table-head);
   inline-size: var(--sidebar-width);
   position: sticky;
   inset-block-start: 0;
@@ -15,7 +15,7 @@
   gap: 1.5rem;
   padding: 1.5rem 1rem;
   border-inline-end: 1px solid var(--line);
-  background: var(--tui-background-neutral-1);
+  background: var(--table-head);
   overflow-y: auto;
 }
 .app-shell > .sidebar[tuiNavigationAside]::before {
@@ -258,5 +258,52 @@
   color: inherit;
 }
 .app-header .menu-toggle {
+  display: none;
+}
+
+.nav-hint {
+  margin: 0 0.75rem 0.75rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.step-link[aria-disabled='true'] {
+  pointer-events: none;
+  padding-block: 0.5rem;
+}
+.step-counter {
+  white-space: nowrap;
+  color: var(--muted);
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: 0.75rem;
+}
+.menu-shade {
+  display: none;
+}
+.content-body {
+  overflow-wrap: anywhere;
+}
+.content-body form {
+  scroll-margin-block: 5rem;
+}
+.content-body :is(input, textarea, summary, [tuiButton]) {
+  scroll-margin-block: 6rem;
+}
+@media screen and (min-height: 640px) and (min-width: 801px) {
+  form[pfEditForm] > fieldset > .page-actions {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 4;
+    padding-block: 1rem;
+    background: var(--tui-background-base);
+  }
+}
+
+.mobile-sections {
+  display: none;
+}
+.error-panel {
+  scroll-margin-block-start: 5rem;
+}
+.content-body.read-only fieldset > .page-actions button:not([type='button']) {
   display: none;
 }

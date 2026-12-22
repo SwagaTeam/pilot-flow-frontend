@@ -1,30 +1,41 @@
 <a class="back-link" routerLink="/comparison">← К общей таблице потоков</a>
 <pf-page-heading
   [title]="'Показатели потока: ' + store.familyName(id)"
-  subtitle="Заполните четыре блока ниже. После сохранения программа пересчитает баллы и вернёт вас к общей таблице."
+  subtitle="После сохранения программа пересчитает баллы и вернёт вас к общей таблице."
 />
+<h2>По данным о продукции</h2>
 <div class="method-summary">
   <div>
-    <small>Доля в выручке — уже рассчитана по продукции</small>
-    <strong>{{ result()?.revenueSharePercent | decimal }} %</strong>
-    <a routerLink="/products">Изменить выручку продукции →</a>
+    <span>Доля в выручке</span>
+    <strong>
+      {{
+        result()?.revenueSharePercent == null
+          ? 'Нет данных'
+          : (result()?.revenueSharePercent | decimal) + ' %'
+      }}
+    </strong>
   </div>
   <div>
-    <small>Маржинальность — уже рассчитана по выручке и сырью</small>
-    <strong>{{ result()?.marginPercent | decimal }} %</strong>
-    <a routerLink="/products">Изменить затраты на сырьё →</a>
+    <span>Маржинальность</span>
+    <strong>
+      {{
+        result()?.marginPercent == null ? 'Нет данных' : (result()?.marginPercent | decimal) + ' %'
+      }}
+    </strong>
   </div>
+  <a routerLink="/products">Проверить выручку и затраты →</a>
 </div>
-<div class="input-guide">
-  <span>Проценты вводите числом: 20 означает 20 %</span>
-  <span>Дробные числа — через запятую или точку</span>
-</div>
+<h2>Данные по потоку</h2>
+<p>
+  Введите проценты без знака %. Если данных нет, отметьте это и укажите причину. Если значение равно
+  нулю, введите 0.
+</p>
 @if (draft(); as draft) {
   <form pfEditForm #form="ngForm" (ngSubmit)="save()">
     <fieldset [disabled]="!store.writable()">
       <div class="metric-cards">
         <section class="metric-card">
-          <h2>1. На сколько могут вырасти продажи</h2>
+          <h2>1. Прогноз роста продаж</h2>
           <p>
             Рост к текущим продажам на период программы. Например: со 100 до 120 единиц — это 20 %.
           </p>
@@ -80,7 +91,7 @@
           }
         </section>
         <section class="metric-card">
-          <h2>2. Насколько загружено производство</h2>
+          <h2>2. Загрузка производства</h2>
           <p>
             Какая часть доступной мощности используется сейчас. Например: 60 часов из 100 — загрузка
             60 %.
@@ -115,7 +126,7 @@
           } @else {
             <div class="form-grid">
               <label>
-                Как вводим загрузку
+                Способ расчёта загрузки
                 <tui-textfield
                   tuiChevron
                   tuiTextfieldSize="m"
@@ -185,7 +196,7 @@
                   </tui-textfield>
                 </label>
                 <label>
-                  В каких единицах эти два числа
+                  Единица измерения
                   <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
                     <input
                       tuiInput
@@ -206,7 +217,7 @@
           }
         </section>
         <section class="metric-card">
-          <h2>3. Как организовано производство</h2>
+          <h2>3. Тип производства</h2>
           <p>Выберите тип производства по оценке специалиста предприятия.</p>
           <label class="check-label">
             <input
@@ -268,7 +279,7 @@
           }
         </section>
         <section class="metric-card">
-          <h2>4. Сколько труда требуется на изделие</h2>
+          <h2>4. Трудоёмкость</h2>
           <p>
             Часы прямой работы сотрудников на единицу продукции, в среднем за последние 6 месяцев.
           </p>
@@ -302,7 +313,7 @@
           } @else {
             <div class="form-grid">
               <label>
-                Как вводим трудоёмкость
+                Способ расчёта трудоёмкости
                 <tui-textfield
                   tuiChevron
                   tuiTextfieldSize="m"
@@ -401,7 +412,7 @@
               [compact]="true"
             />
             <details>
-              <summary>Как обеспечена сопоставимость с другими потоками</summary>
+              <summary>Как вы сравнивали трудозатраты разных потоков</summary>
               <label>
                 Пояснение
                 <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
@@ -419,13 +430,7 @@
           }
         </section>
       </div>
-      <div tuiNotification size="m" appearance="info" class="callout">
-        <strong>Если на предприятии нет нужного учёта</strong>
-        <p>
-          Отметьте отсутствие данных и напишите причину. Такой показатель останется без балла. Если
-          число известно и равно нулю, введите 0.
-        </p>
-      </div>
+
       @if (form.invalid) {
         <p tuiNotification size="m" appearance="warning" class="callout warning" role="status">
           Проверьте числа и заполните причины отмеченных пропусков. В числах допускается до 6 знаков
@@ -441,7 +446,7 @@
           class="primary"
           [disabled]="!store.writable() || form.invalid"
         >
-          {{ store.saving() ? 'Сохраняем…' : 'Сохранить показатели и пересчитать баллы' }}
+          {{ store.saving() ? 'Сохраняем…' : 'Сохранить и пересчитать баллы' }}
         </button>
       </div>
     </fieldset>

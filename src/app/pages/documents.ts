@@ -44,14 +44,14 @@ export class DocumentsPage {
     },
     {
       key: 'familyMatrix',
-      title: 'Таблица групп продукции (матрица семейств)',
-      description: 'Состав продукции, маршруты и показатели семейств',
+      title: 'Матрица семейств',
+      description: 'Изделия, их группы, выручка и время изготовления',
       path: '/matrix/families',
     },
     {
       key: 'selectionMatrix',
-      title: 'Таблица сравнения потоков (матрица выбора)',
-      description: 'Допуск, критерии, баллы и итоговые места',
+      title: 'Матрица выбора',
+      description: 'Сравнение потоков, баллы и итоговые места',
       path: '/matrix/selection',
     },
   ];

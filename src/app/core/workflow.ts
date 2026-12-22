@@ -64,7 +64,7 @@ export const workbookSteps: WorkbookStep[] = [
 ];
 
 export function stepForUrl(url: string): WorkbookStep | undefined {
-  const section = url.split(/[/?#]/)[1];
+  const [, section, detail] = url.split(/[/?#]/);
   const step = {
     preparation: 1,
     products: 2,
@@ -80,7 +80,7 @@ export function stepForUrl(url: string): WorkbookStep | undefined {
     documents: 6,
     protocol: 6,
     validation: 6,
-    matrix: 6,
+    matrix: detail === 'selection' ? 5 : 3,
   }[section];
   return workbookSteps.find((item) => item.number === step);
 }

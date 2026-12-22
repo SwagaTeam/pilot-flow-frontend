@@ -2,7 +2,7 @@ import { RouterLink } from '@angular/router';
 import { TuiButton, TuiIcon } from '@taiga-ui/core';
 import { TuiTable } from '@taiga-ui/addon-table';
 import { scoringFields } from '../shared/scoring-fields';
-import { Component, computed, inject, resource } from '@angular/core';
+import { Component, computed, inject, resource, signal } from '@angular/core';
 import { AnalysisStore } from '../core/store';
 import { RuleSet } from '../core/models';
 import { DecimalPipe } from '../shared/format';
@@ -114,6 +114,7 @@ export class RulesPage {
       return data;
     },
   });
+  readonly highlightExample = signal(false);
   readonly scale = baseScale;
   readonly exampleTotal = baseScale.reduce((sum, group) => sum + group.example, 0);
   readonly names = ruleNames;

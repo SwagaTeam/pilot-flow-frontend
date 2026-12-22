@@ -2,11 +2,16 @@
 <pf-page-heading
   [title]="isNew ? 'Добавить продукцию' : 'Заполнить данные изделия'"
   [subtitle]="
-    draft.name || 'Внесите известные числа. Пустое поле означает отсутствие данных, а не ноль.'
+    product?.data?.name || 'Внесите известные числа. Если данных пока нет, оставьте поле пустым.'
   "
 />
 @if (isNew || product) {
-  <pf-issues [issues]="product?.issues ?? []" />
+  @if (product?.issues?.length) {
+    <details class="help-details">
+      <summary>Что проверить в сохранённых данных ({{ product?.issues?.length }})</summary>
+      <pf-issues [issues]="product?.issues ?? []" />
+    </details>
+  }
   <form pfEditForm #form="ngForm" (ngSubmit)="save()">
     <fieldset [disabled]="!store.writable() || !loaded()">
       <section class="form-section">
@@ -43,7 +48,7 @@
             </tui-textfield>
           </label>
           <label>
-            Количество проданной продукции за финансовый период
+            Объём продаж за финансовый период
             <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
               <input
                 tuiInput
@@ -69,8 +74,14 @@
           <h2>Выручка и сырьевые затраты</h2>
         </div>
         <p>
-          Числа за тот же период, что указан на листе «О предприятии». Все суммы — в рублях, без
-          пересчёта в миллионы.
+          @if (store.version()?.data?.financialPeriod; as period) {
+            Укажите суммы в рублях за период с {{ period.start | date: 'dd.MM.yyyy' }} по
+            {{ period.end | date: 'dd.MM.yyyy' }}.
+          } @else {
+            Укажите суммы в рублях. Период выручки задаётся на листе
+            <a routerLink="/preparation">«О предприятии»</a>
+            .
+          }
         </p>
         <div class="form-grid">
           <label>
@@ -261,7 +272,7 @@
         </div>
       }
       <div class="page-actions">
-        <a routerLink="/products">Отмена — вернуться к таблице</a>
+        <a routerLink="/products">← К списку продукции</a>
         <button
           tuiButton
           size="m"
@@ -269,7 +280,7 @@
           class="primary"
           [disabled]="!store.writable() || !loaded() || form.invalid || !draft.unitCode"
         >
-          {{ store.saving() ? 'Сохраняем…' : 'Сохранить изделие и вернуться к таблице' }}
+          {{ store.saving() ? 'Сохраняем…' : 'Сохранить изделие' }}
         </button>
       </div>
     </fieldset>

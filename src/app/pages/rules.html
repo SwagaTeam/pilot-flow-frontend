@@ -61,7 +61,19 @@
     <div class="guide">
       @if (rules.version === baseVersion) {
         <section class="scale" aria-labelledby="scale-title">
-          <h2 id="scale-title">Шкала оценки</h2>
+          <div class="section-heading">
+            <h2 id="scale-title">Шкала оценки</h2>
+            <button
+              tuiButton
+              type="button"
+              size="s"
+              appearance="secondary"
+              [attr.aria-pressed]="highlightExample()"
+              (click)="highlightExample.set(!highlightExample())"
+            >
+              {{ highlightExample() ? 'Убрать выделение' : 'Выделить пример в таблице' }}
+            </button>
+          </div>
           <table tuiTable size="m" aria-labelledby="scale-title">
             <thead>
               <tr>
@@ -73,7 +85,7 @@
             @for (group of scale; track group.name) {
               <tbody>
                 @for (row of group.rows; track row.condition; let first = $first) {
-                  <tr>
+                  <tr [class.example-match]="highlightExample() && row.points === group.example">
                     @if (first) {
                       <th scope="rowgroup" [attr.rowspan]="group.rows.length">{{ group.name }}</th>
                     }
@@ -98,6 +110,9 @@
               Баллы по критериям складываются. Чем больше сумма, тем выше место потока в рейтинге.
             </p>
             <h3>Пример расчёта</h3>
+            @if (highlightExample()) {
+              <p>В таблице выделены шесть условий, из которых складывается эта сумма.</p>
+            }
             <dl>
               @for (group of scale; track group.name) {
                 <div>

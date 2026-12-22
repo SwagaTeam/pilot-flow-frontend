@@ -1,11 +1,18 @@
 import { TuiInput, TuiButton, TuiCheckbox, TuiDataList } from '@taiga-ui/core';
 import { TuiTextarea, TuiSelect, TuiChevron } from '@taiga-ui/kit';
-import { TuiTable } from '@taiga-ui/addon-table';
 import { ChoiceLabel } from '../shared/choice-label';
 import { DecimalInput } from '../shared/decimal-input';
 import { EditForm } from '../shared/edit-form';
 import { EvidenceEditor } from '../shared/evidence-editor';
-import { Component, inject } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  ElementRef,
+  inject,
+  Injector,
+  viewChild,
+  viewChildren,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AnalysisStore } from '../core/store';
@@ -22,7 +29,6 @@ import { completeMonthsBefore } from '../shared/period';
     TuiTextarea,
     TuiSelect,
     TuiChevron,
-    TuiTable,
     ChoiceLabel,
     DecimalInput,
     EditForm,
@@ -31,6 +37,7 @@ import { completeMonthsBefore } from '../shared/period';
     PageHeading,
   ],
   templateUrl: './preparation.html',
+  styleUrl: './preparation.scss',
 })
 export class PreparationPage {
   readonly participantRoles = [
@@ -58,34 +65,62 @@ export class PreparationPage {
   readonly periods = [
     {
       key: 'financialPeriod',
-      label: 'Выручка и затраты: за какие 12 месяцев',
+      label: 'Выручка и затраты',
       hint: 'Последние 12 полных месяцев перед началом проекта.',
     },
     {
+      key: 'laborPeriod',
+      label: 'Трудоёмкость',
+      hint: 'Последние 6 полных месяцев перед началом проекта.',
+    },
+    {
       key: 'activitiesPeriod',
-      label: 'Производственный план: на какой период',
+      label: 'Производственный план',
       hint: 'Период, за который проверяем включение изделий в план.',
     },
     {
       key: 'forecastPeriod',
-      label: 'Прогноз продаж: на какой период',
+      label: 'Прогноз продаж',
       hint: 'Период реализации программы, на который прогнозируется рост.',
     },
-    {
-      key: 'laborPeriod',
-      label: 'Трудоёмкость: за какие 6 месяцев',
-      hint: 'Последние 6 полных месяцев перед началом проекта.',
-    },
   ] as const;
+  private readonly injector = inject(Injector);
+  private readonly participantNames = viewChildren<ElementRef<HTMLInputElement>>('personName');
+  private readonly addButton = viewChild<ElementRef<HTMLButtonElement>>('addPerson');
+
+  periodsFilled = false;
+
+  addParticipant(): void {
+    this.draft.participants.push({ fullName: null, position: null, role: 'specialist' });
+    this.focusParticipant(this.draft.participants.length - 1);
+  }
+
+  removeParticipant(index: number): void {
+    this.draft.participants.splice(index, 1);
+    this.focusParticipant(Math.min(index, this.draft.participants.length - 1));
+  }
+
+  private focusParticipant(index: number): void {
+    afterNextRender(
+      () => {
+        const field = this.participantNames()[index] ?? this.addButton();
+        field?.nativeElement.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
   fillPeriods(): void {
     const financial = completeMonthsBefore(this.draft.projectStartDate, 12);
     const labor = completeMonthsBefore(this.draft.projectStartDate, 6);
     if (!financial || !labor) return;
+    this.periodsFilled = true;
     this.draft.financialPeriod = financial;
     this.draft.laborPeriod = labor;
     this.draft.revenueEvidence.period = { ...financial };
   }
   setDate(key: (typeof this.periods)[number]['key'], side: 'start' | 'end', value: string): void {
+    if (key === 'financialPeriod' || key === 'laborPeriod') this.periodsFilled = false;
     const current = this.draft[key] ?? { start: '', end: '' };
     current[side] = value;
     this.draft[key] = !current.start && !current.end ? null : current;

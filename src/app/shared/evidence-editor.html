@@ -7,7 +7,7 @@
         maxlength="2000"
         [(ngModel)]="evidence().source"
         [ngModelOptions]="{ standalone: true }"
-        placeholder="Название отчёта, документа или эксперт оценки"
+        placeholder="Название отчёта или имя эксперта"
       />
     </tui-textfield>
   </label>
@@ -31,7 +31,7 @@
   }
 }
 <details class="evidence-editor">
-  <summary>{{ compact() ? 'Уточнить период и пояснение к источнику' : title() }}</summary>
+  <summary>{{ compact() ? 'Даты и пояснения к источнику' : title() }}</summary>
   <p class="muted">
     Для известного показателя укажите документ или эксперта и период данных либо дату оценки.
   </p>
@@ -63,7 +63,7 @@
       </tui-textfield>
     </label>
     <label>
-      Данные за период: с
+      Начало периода
       <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
         <input
           tuiInput
@@ -75,7 +75,7 @@
       </tui-textfield>
     </label>
     <label>
-      Данные за период: по
+      Конец периода
       <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
         <input
           tuiInput
@@ -102,7 +102,7 @@
     }
     @if (!compact()) {
       <label>
-        Если данных нет — почему
+        Почему данных нет
         <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
           <input
             tuiInput

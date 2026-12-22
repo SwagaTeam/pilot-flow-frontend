@@ -291,3 +291,8 @@ details[open] > summary {
     display: none;
   }
 }
+.scale table tr.example-match td[tuiTd] {
+  background: var(--tui-status-positive-pale);
+  color: var(--ink);
+  font-weight: 600;
+}

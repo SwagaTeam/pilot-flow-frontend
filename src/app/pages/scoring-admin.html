@@ -19,6 +19,19 @@
 }
 @if (canEdit() && formulas(); as draft) {
   @let active = current()!;
+  <nav class="formula-jump" aria-label="Перейти к формуле">
+    @for (field of fields; track field.id) {
+      <button
+        tuiButton
+        size="s"
+        appearance="secondary-grayscale"
+        type="button"
+        (click)="focusFormula(field.id)"
+      >
+        {{ field.label }}
+      </button>
+    }
+  </nav>
   <details class="help-details formula-help">
     <summary>Как записывать формулы</summary>
     <h2>Начните с балла или простого условия</h2>
@@ -180,7 +193,15 @@
     </p>
   </details>
   <form (ngSubmit)="publish()">
+    <h2>Баллы по шести критериям</h2>
+    <p>
+      Нажмите на поле для редактирования. Введите выражение без знака «=» в начале. Проверьте
+      изменения перед публикацией внизу страницы.
+    </p>
     @for (field of fields; track field.id) {
+      @if (field.id === 'total') {
+        <h2 class="section">Расчёт итогового балла</h2>
+      }
       @let changed = draft[field.id] !== active.formulas[field.id];
       @let message = fieldErrors()[field.id];
       <div class="formula-row" [class.total]="field.id === 'total'">

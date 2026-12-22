@@ -1,9 +1,9 @@
-<pf-page-heading
-  title="Список производственных операций"
-  subtitle="Сначала перечислите операции, которые выполняются на предприятии: резка, сварка, сборка. На следующем экране выберете порядок этих операций для каждого изделия."
-/>
 @if (id) {
-  <a routerLink="/operations">← Все операции</a>
+  <a class="back-link" routerLink="/operations">← Все операции</a>
+  <pf-page-heading
+    [title]="id === 'new' ? 'Новая операция' : 'Карточка операции'"
+    subtitle="Введите название, по которому вы узнаете операцию при составлении маршрута. Для отдельной операции оставьте вид «Операция»."
+  />
   @if (draft(); as draft) {
     <form pfEditForm #form="ngForm" (ngSubmit)="save()">
       <fieldset [disabled]="!store.writable()">
@@ -15,6 +15,7 @@
                 tuiInput
                 [disabled]="!store.writable()"
                 name="name"
+                placeholder="Например, резка листа"
                 required
                 maxlength="300"
                 [(ngModel)]="draft.name"
@@ -50,6 +51,7 @@
                 tuiInput
                 [disabled]="!store.writable()"
                 name="workplace"
+                placeholder="Например, станок № 3"
                 [(ngModel)]="draft.workplaceName"
               />
             </tui-textfield>
@@ -70,7 +72,7 @@
         </div>
         <pf-evidence-editor
           [evidence]="draft.aggregationEvidence"
-          title="Подтверждение агрегирования"
+          title="По какому документу объединили операции"
         />
         <div class="page-actions">
           <a routerLink="/operations">Отмена</a>
@@ -89,7 +91,7 @@
     @if (id !== 'new' && store.writable()) {
       <details>
         <summary>Удаление операции</summary>
-        <p>Сначала удалите ссылки на операцию из маршрутов продукции и семейств.</p>
+        <p>Сначала удалите ссылки на операцию из маршрутов изделий и групп.</p>
         <label class="check-label">
           <input tuiCheckbox type="checkbox" [(ngModel)]="confirmDelete" />
           Подтверждаю удаление операции
@@ -108,9 +110,13 @@
     }
   }
 } @else {
-  <a tuiButton size="m" appearance="primary" class="button primary" routerLink="/operations/new">
-    Добавить операцию
-  </a>
+  <pf-page-heading
+    title="Список производственных операций"
+    subtitle="Внесите каждую операцию один раз. На следующем листе вы расставите их в нужном порядке для каждого изделия."
+  />
+  @if (store.writable()) {
+    <a tuiButton size="m" iconStart="@tui.plus" routerLink="/operations/new">Добавить операцию</a>
+  }
   <div class="table-scroll">
     <table tuiTable size="m">
       <thead>
@@ -118,7 +124,7 @@
           <th tuiTh>Название</th>
           <th tuiTh>Вид</th>
           <th tuiTh>Рабочее место</th>
-          <th tuiTh></th>
+          <th tuiTh>Действие</th>
         </tr>
       </thead>
       <tbody>
@@ -127,10 +133,19 @@
             <td tuiTd>{{ operation.data.name }}</td>
             <td tuiTd>{{ kinds[operation.data.kind] }}</td>
             <td tuiTd>{{ operation.data.workplaceName }}</td>
-            <td tuiTd><a [routerLink]="['/operations', operation.id]">Изменить</a></td>
+            <td tuiTd>
+              <a [routerLink]="['/operations', operation.id]">
+                {{ store.writable() ? 'Изменить' : 'Посмотреть' }}
+              </a>
+            </td>
           </tr>
         } @empty {
-          <tr><td tuiTd colspan="4">Операции пока не добавлены.</td></tr>
+          <tr>
+            <td tuiTd colspan="4">
+              Начните с первой операции, например «Резка». Затем добавьте остальные, например
+              «Сварка» и «Окраска».
+            </td>
+          </tr>
         }
       </tbody>
     </table>

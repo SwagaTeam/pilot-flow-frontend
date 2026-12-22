@@ -1,6 +1,8 @@
 import { Router, Routes } from '@angular/router';
 import type { ScoringAdminPage } from './pages/scoring-admin';
 import { inject } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
+import { filter, map, take } from 'rxjs';
 import { AnalysisStore } from './core/store';
 import { AuthSession, safeReturnUrl } from './core/session';
 import { UnsavedChanges } from './core/unsaved-changes';
@@ -17,6 +19,20 @@ const requireSession = async (_route: unknown, state: { url: string }) => {
   );
 };
 
+// A fresh sign-in can return to the form before the saved analysis has finished loading.
+const requireAnalysis = () => {
+  const store = inject(AnalysisStore);
+  const router = inject(Router);
+  const destination = () => !!store.version() || router.createUrlTree(['/connection']);
+  if (!store.busy()) return destination();
+
+  return toObservable(store.busy).pipe(
+    filter((busy) => !busy),
+    take(1),
+    map(destination),
+  );
+};
+
 const requireScoringAdmin = async () => {
   const session = inject(AuthSession);
   const router = inject(Router);
@@ -30,6 +46,7 @@ const pages: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'connection' },
   {
     path: 'preparation',
+    canActivate: [requireAnalysis],
     loadComponent: () => import('./pages/preparation').then((m) => m.PreparationPage),
   },
   { path: 'products', loadComponent: () => import('./pages/products').then((m) => m.ProductsPage) },

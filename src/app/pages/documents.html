@@ -1,27 +1,40 @@
+@let approved = !!selected() || store.version()?.state === 'fixed';
 <pf-page-heading
-  [title]="selected() ? 'Сохранённый комплект решения' : 'Протокол и печать'"
-  subtitle="Заполните реквизиты протокола, проверьте замечания и скачайте документы для подписания."
+  [title]="approved ? 'Сохранённый комплект решения' : 'Протокол и печать'"
+  [subtitle]="
+    approved
+      ? 'Скачайте комплект документов целиком или выберите отдельный документ.'
+      : 'Проверьте документы перед подписанием. Скачивание PDF не утверждает решение.'
+  "
 />
 @if (selected(); as decision) {
   <div tuiNotification size="m" appearance="positive" class="callout success">
-    <strong>Утверждённое решение сохранено</strong>
-    <p>
-      {{ decision.createdAt | date: 'dd.MM.yyyy HH:mm' }} · {{ decision.createdByName }}.
-      Сохранённый комплект не изменяется при редактировании новых версий.
-    </p>
-    <details>
-      <summary>Сведения для проверки сохранённого комплекта</summary>
-      <p class="hash">SHA-256: {{ decision.snapshotSha256 }}</p>
-    </details>
+    <div>
+      <strong>Утверждённое решение сохранено</strong>
+      <p>
+        {{ decision.createdAt | date: 'dd.MM.yyyy HH:mm' }} · {{ decision.createdByName }}.
+        Сохранённый комплект не изменяется при редактировании новых версий.
+      </p>
+      <details>
+        <summary>Сведения для проверки сохранённого комплекта</summary>
+        <p class="hash">SHA-256: {{ decision.snapshotSha256 }}</p>
+      </details>
+    </div>
   </div>
-  <button tuiButton size="s" appearance="flat" class="text-button" (click)="selected.set(null)">
-    Вернуться к текущей версии
-  </button>
+  @if (decision.versionId !== store.version()?.id) {
+    <button tuiButton size="s" appearance="flat" class="text-button" (click)="selected.set(null)">
+      Вернуться к текущей версии
+    </button>
+  }
 }
 <div class="decision-summary">
   <div>
     <small>Выбранный поток</small>
-    <strong>{{ selectedName() }}</strong>
+    @if (!selected() && !store.selection()) {
+      <a routerLink="/selection">Выбрать поток →</a>
+    } @else {
+      <strong>{{ selectedName() }}</strong>
+    }
   </div>
   <div>
     <small>Версия анализа</small>
@@ -33,14 +46,14 @@
     <small>Статус</small>
     <span
       tuiBadge
-      size="s"
-      [appearance]="selected() || store.validation()?.canFinalize ? 'positive' : 'neutral'"
+      size="m"
+      [appearance]="approved || store.validation()?.canFinalize ? 'positive' : 'neutral'"
       class="badge"
-      [class.good]="selected() || store.validation()?.canFinalize"
+      [class.good]="approved || store.validation()?.canFinalize"
     >
       {{
-        selected()
-          ? 'Сохранено'
+        approved
+          ? 'Решение принято'
           : store.validation()?.canFinalize
             ? 'Можно сохранить решение'
             : 'Черновик'
@@ -48,24 +61,61 @@
     </span>
   </div>
 </div>
-@if (!selected()) {
+@if (!approved) {
+  <div class="document-check">
+    <div>
+      <h2>
+        {{
+          store.validation()?.canFinalize ? 'Проверка перед подписанием' : 'Проверьте заполнение'
+        }}
+      </h2>
+      <a routerLink="/protocol">Реквизиты протокола</a>
+      ·
+      <a routerLink="/validation">Все замечания ({{ store.validation()?.issues?.length ?? 0 }})</a>
+    </div>
+    <button
+      tuiButton
+      size="m"
+      appearance="secondary-grayscale"
+      class="button"
+      (click)="loadPreview()"
+    >
+      Проверить комплект
+    </button>
+  </div>
+  @if (preview(); as preview) {
+    <div tuiNotification size="m" appearance="info" class="callout">
+      <div>
+        <strong>{{ preview.ready ? 'Комплект готов' : 'Есть замечания' }}</strong>
+        <p>Проверены данные текущей сохранённой версии.</p>
+        <p>{{ preview.snapshot.protocol.conclusions }}</p>
+        @if (preview.issues.length) {
+          <details>
+            <summary>Замечания к комплекту ({{ preview.issues.length }})</summary>
+            <pf-issues [issues]="preview.issues" />
+          </details>
+        }
+      </div>
+    </div>
+  }
+}
+<div class="section-heading">
+  <h2>Документы для печати</h2>
   <button
     tuiButton
     size="m"
     appearance="secondary-grayscale"
     class="button"
-    (click)="loadPreview()"
+    [disabled]="downloading()"
+    (click)="download()"
   >
-    Проверить готовность документов
+    {{ downloading() ? 'Формируем PDF…' : 'Скачать комплект PDF' }}
   </button>
-  @if (preview(); as preview) {
-    <div tuiNotification size="m" appearance="info" class="callout">
-      <strong>{{ preview.ready ? 'Комплект готов' : 'Есть замечания' }}</strong>
-      <p>Проверены данные текущей сохранённой версии.</p>
-      <p>{{ preview.snapshot.protocol.conclusions }}</p>
-      <pf-issues [issues]="preview.issues" />
-    </div>
-  }
+</div>
+@if (!approved && !store.validation()?.canExportComplete) {
+  <p class="table-note">
+    В документах пока не хватает данных. Откройте замечания выше перед печатью.
+  </p>
 }
 <div class="document-list">
   @for (file of files; track file.key) {
@@ -75,7 +125,7 @@
         <h2>{{ file.title }}</h2>
         <p>{{ file.description }}</p>
       </div>
-      @if (!selected()) {
+      @if (!approved) {
         <a [routerLink]="file.path">Открыть</a>
       }
       <button
@@ -91,69 +141,55 @@
     </div>
   }
 </div>
-@if (!selected()) {
-  <pf-issues [issues]="store.validation()?.issues ?? []" />
-  <div
-    tuiNotification
-    size="m"
-    appearance="info"
-    class="callout"
-    [class.success]="store.validation()?.canFinalize"
-    [class.warning]="!store.validation()?.canFinalize"
-  >
-    <strong>
-      {{
-        store.validation()?.canFinalize
-          ? 'Проект готов к передаче директору'
-          : 'Что нужно сделать до сохранения решения'
-      }}
-    </strong>
-    <p>
-      {{
-        store.validation()?.canFinalize
-          ? 'Проверьте реквизиты протокола и зафиксируйте согласованное решение.'
-          : 'Исправьте замечания выше и заполните реквизиты протокола.'
-      }}
-    </p>
-    <a routerLink="/protocol">Заполнить реквизиты протокола →</a>
-  </div>
+@if (!approved) {
+  <section class="approval">
+    <h2>Утверждение решения</h2>
+    @if (!store.validation()?.canFinalize) {
+      <p>
+        Перед утверждением
+        <a routerLink="/validation">проверьте замечания</a>
+        . Пока можно продолжать редактирование.
+      </p>
+    } @else {
+      <label class="check-label">
+        <input tuiCheckbox type="checkbox" [(ngModel)]="confirm" />
+        Решение согласовано. Сохранить утверждённый комплект без возможности редактирования.
+      </label>
+    }
+    <div class="page-actions">
+      <button
+        tuiButton
+        size="m"
+        appearance="primary"
+        class="primary"
+        [disabled]="!store.writable() || !store.validation()?.canFinalize || !confirm"
+        (click)="finalize()"
+      >
+        Сохранить утверждённый комплект
+      </button>
+    </div>
+  </section>
 }
-@if (store.version()?.state === 'draft' && !selected()) {
-  <label class="check-label">
-    <input tuiCheckbox type="checkbox" [(ngModel)]="confirm" />
-    Решение согласовано. Сохранить утверждённый комплект без возможности редактирования.
-  </label>
-}
-<div class="page-actions">
-  <button
-    tuiButton
-    size="m"
-    appearance="secondary-grayscale"
-    class="button"
-    [disabled]="downloading()"
-    (click)="download()"
-  >
-    {{ downloading() ? 'Формируем PDF…' : 'Скачать комплект PDF' }}
-  </button>
-  @if (!selected() && store.version()?.state === 'draft') {
-    <button
-      tuiButton
-      size="m"
-      appearance="primary"
-      class="primary"
-      [disabled]="!store.writable() || !store.validation()?.canFinalize || !confirm"
-      (click)="finalize()"
-    >
-      Сохранить утверждённый комплект
-    </button>
-  }
-</div>
-@if (store.version()?.state === 'fixed') {
+@if (
+  store.version()?.state === 'fixed' &&
+  (!selected() || selected()?.versionId === store.version()?.id)
+) {
+  <h2 class="section">Нужны изменения?</h2>
+  <p>
+    Создайте черновик на основе версии {{ store.version()?.versionNumber }}. Утверждённые документы
+    сохранятся.
+  </p>
   <form class="toolbar" #forkForm="ngForm" (ngSubmit)="fork()">
     <label class="search">
-      Основание новой версии
+      Почему нужна новая версия
       <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
-        <input tuiInput name="reason" required [(ngModel)]="forkReason" />
+        <input
+          tuiInput
+          name="reason"
+          placeholder="Например, уточнён производственный план"
+          required
+          [(ngModel)]="forkReason"
+        />
       </tui-textfield>
     </label>
     <button
@@ -161,7 +197,7 @@
       size="m"
       appearance="secondary-grayscale"
       class="button"
-      [disabled]="forkForm.invalid || store.saving()"
+      [disabled]="forkForm.invalid || !forkReason.trim() || store.saving()"
     >
       Создать новый черновик
     </button>

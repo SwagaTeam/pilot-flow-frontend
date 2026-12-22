@@ -1,0 +1,147 @@
+.participants {
+  container-type: inline-size;
+  margin-block: 2rem;
+}
+
+.participants-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-block-end: 1rem;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.participants-empty {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  background: var(--table-head);
+  border-radius: var(--tui-radius-m);
+  color: var(--muted);
+}
+
+.participants-sheet {
+  border: 1px solid var(--line);
+  border-radius: var(--tui-radius-l);
+  overflow: clip;
+
+  table {
+    inline-size: 100%;
+    border-spacing: 0;
+    table-layout: fixed;
+  }
+
+  th,
+  td {
+    padding: 0.875rem 0.5rem;
+    vertical-align: middle;
+  }
+
+  th {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-align: start;
+  }
+
+  thead {
+    background: var(--table-head);
+  }
+
+  tbody :is(th, td) {
+    border-block-start: 1px solid var(--line);
+  }
+
+  tbody tr:focus-within {
+    background: var(--tui-background-neutral-1);
+  }
+
+  tui-textfield {
+    inline-size: 100%;
+    background: var(--tui-background-base);
+  }
+}
+
+.participant-number {
+  inline-size: 3rem;
+  font-variant-numeric: tabular-nums;
+  .participants-sheet & {
+    text-align: center;
+  }
+}
+
+.participant-position {
+  inline-size: 28%;
+}
+
+.participant-role {
+  inline-size: max(14rem, 24%);
+}
+
+.participant-action {
+  inline-size: 7rem;
+  text-align: center;
+}
+
+.mobile-label {
+  display: none;
+}
+
+@container (max-width: 49rem) {
+  .participants-sheet {
+    border: 0;
+    overflow: visible;
+
+    table,
+    tbody {
+      display: block;
+    }
+
+    thead {
+      display: none;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 0.875rem;
+      padding: 1rem;
+      border: 1px solid var(--line);
+      border-radius: var(--tui-radius-l);
+    }
+
+    tr + tr {
+      margin-block-start: 1rem;
+    }
+
+    tbody :is(th, td) {
+      inline-size: auto;
+      padding: 0;
+      border: 0;
+      text-align: start;
+    }
+
+    .participant-number {
+      color: var(--ink);
+      font-size: 0.9375rem;
+    }
+
+    td {
+      grid-column: 1 / -1;
+      min-inline-size: 0;
+    }
+
+    .participant-action {
+      grid-area: 1 / 2;
+    }
+
+    .mobile-label {
+      display: inline;
+    }
+  }
+}
