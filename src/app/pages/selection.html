@@ -8,6 +8,12 @@
     <a tuiButton size="m" routerLink="/families">Перейти к группам продукции</a>
   </div>
 } @else {
+  @if (summary(); as text) {
+    <section class="callout" aria-live="polite">
+      <strong>Почему потоки заняли эти места</strong>
+      <p>{{ text }}</p>
+    </section>
+  }
   <form pfEditForm #form="ngForm" (ngSubmit)="save()">
     <fieldset [disabled]="!store.writable()">
       <div class="table-scroll">

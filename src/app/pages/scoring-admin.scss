@@ -57,3 +57,29 @@ code {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.score-grid {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.score-grid :is(td, th) {
+  border: 1px solid var(--line);
+  padding: 0.45rem;
+}
+.score-grid input,
+.score-grid select {
+  width: 6rem;
+  padding: 0.45rem;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+}
+.score-grid button {
+  font-size: 0.75rem;
+  background: transparent;
+  color: var(--tui-text-action);
+  cursor: pointer;
+  border: none;
+}

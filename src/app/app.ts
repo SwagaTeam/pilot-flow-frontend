@@ -113,7 +113,6 @@ export class App {
       }
       this.hadSession = authenticated;
     });
-    void this.session.initialize().then(() => this.store.restore());
   }
 
   @HostListener('window:beforeunload', ['$event'])

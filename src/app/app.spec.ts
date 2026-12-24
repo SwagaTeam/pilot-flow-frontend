@@ -1,3 +1,4 @@
+import { AnalysisReader } from './core/analysis-reader';
 import { AuthSession } from './core/session';
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
@@ -146,6 +147,120 @@ describe('Pilot Flow route integration', () => {
     expect(fixture.nativeElement.querySelector('.example .sum dd').textContent).toContain(
       '11 баллов',
     );
+  });
+
+  it('redirects an authenticated deep link without an analysis before sending requests', async () => {
+    sessionStorage.removeItem('pilot-flow.analysis');
+    const session = {
+      authenticated: signal(true),
+      canEditScoring: signal(false),
+      initialize: async () => undefined,
+    };
+    const get = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        { provide: AuthSession, useValue: session },
+        {
+          provide: PilotApi,
+          useValue: { session, get, all: async () => ({ data: [], etag: null }) },
+        },
+      ],
+    });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/families');
+    expect(TestBed.inject(Router).url).toBe('/connection');
+    expect(get.mock.calls).toEqual([['/me']]);
+  });
+
+  it('returns to analyses when the saved version cannot be loaded', async () => {
+    sessionStorage.setItem(
+      'pilot-flow.analysis',
+      JSON.stringify({ analysisId: 'analysis', versionId: 'version' }),
+    );
+    const session = {
+      authenticated: signal(true),
+      canEditScoring: signal(false),
+      initialize: async () => undefined,
+    };
+    const get = vi.fn(async () => ({ data: {}, etag: null }));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        { provide: AuthSession, useValue: session },
+        {
+          provide: AnalysisReader,
+          useValue: {
+            load: async () => {
+              throw new Error('Анализ недоступен');
+            },
+          },
+        },
+        {
+          provide: PilotApi,
+          useValue: { session, get, all: async () => ({ data: [], etag: null }) },
+        },
+      ],
+    });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/families');
+    expect(TestBed.inject(Router).url).toBe('/connection');
+    expect(get.mock.calls).toEqual([['/me']]);
+    sessionStorage.removeItem('pilot-flow.analysis');
+  });
+
+  it('waits for analysis restoration before requesting family suggestions', async () => {
+    const analysisId = '00000000-0000-4000-8000-000000000001';
+    const versionId = '00000000-0000-4000-8000-000000000011';
+    sessionStorage.setItem('pilot-flow.analysis', JSON.stringify({ analysisId, versionId }));
+    const session = {
+      authenticated: signal(true),
+      canEditScoring: signal(false),
+      initialize: async () => undefined,
+    };
+    const get = vi.fn(async (path: string) => ({
+      data: readContractExample(examples, path),
+      etag: null,
+    }));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        { provide: AuthSession, useValue: session },
+        {
+          provide: PilotApi,
+          useValue: {
+            session,
+            get,
+            all: async (path: string) => ({
+              data: (readContractExample(examples, path + '?limit=1000') as { items: unknown[] })
+                .items,
+              etag: null,
+            }),
+          },
+        },
+      ],
+    });
+    const reader = TestBed.inject(AnalysisReader);
+    const load = reader.load.bind(reader);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.spyOn(reader, 'load').mockImplementation(async (path) => {
+      await gate;
+      return load(path);
+    });
+    const harness = await RouterTestingHarness.create();
+    const navigation = harness.navigateByUrl('/families');
+    expect(get).not.toHaveBeenCalled();
+    release();
+    await navigation;
+    await harness.fixture.whenStable();
+    expect(get).toHaveBeenCalledWith(
+      `/analyses/${analysisId}/versions/${versionId}/family-suggestions`,
+    );
+    expect(get.mock.calls.every(([path]) => path.includes('//') == false)).toBe(true);
+    sessionStorage.removeItem('pilot-flow.analysis');
   });
 
   it('renders each workflow page with contract data, including deep links', async () => {

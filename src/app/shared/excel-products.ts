@@ -8,7 +8,7 @@ export interface ProductPaste {
 }
 
 /** Excel's clipboard is tab-separated, with CSV-style quoting for multiline cells. */
-function readCells(text: string): string[][] {
+export function readCells(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [],
     cell = '',
@@ -90,4 +90,14 @@ export function parseExcelProducts(
     result.rows.push(product);
   }
   return result;
+}
+
+export function writeCells(rows: string[][]): string {
+  return rows
+    .map((row) =>
+      row
+        .map((cell) => (/["\r\n\t]/.test(cell) ? '"' + cell.replaceAll('"', '""') + '"' : cell))
+        .join('\t'),
+    )
+    .join('\n');
 }

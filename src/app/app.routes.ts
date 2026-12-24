@@ -1,8 +1,6 @@
 import { Router, Routes } from '@angular/router';
 import type { ScoringAdminPage } from './pages/scoring-admin';
 import { inject } from '@angular/core';
-import { toObservable } from '@angular/core/rxjs-interop';
-import { filter, map, take } from 'rxjs';
 import { AnalysisStore } from './core/store';
 import { AuthSession, safeReturnUrl } from './core/session';
 import { UnsavedChanges } from './core/unsaved-changes';
@@ -19,18 +17,13 @@ const requireSession = async (_route: unknown, state: { url: string }) => {
   );
 };
 
-// A fresh sign-in can return to the form before the saved analysis has finished loading.
-const requireAnalysis = () => {
+const requireAnalysis = async (route: unknown, state: { url: string }) => {
   const store = inject(AnalysisStore);
   const router = inject(Router);
-  const destination = () => !!store.version() || router.createUrlTree(['/connection']);
-  if (!store.busy()) return destination();
-
-  return toObservable(store.busy).pipe(
-    filter((busy) => !busy),
-    take(1),
-    map(destination),
-  );
+  const sessionResult = await requireSession(route, state);
+  if (sessionResult !== true) return sessionResult;
+  if (store.version() === null) await store.restore();
+  return store.version() !== null || router.createUrlTree(['/connection']);
 };
 
 const requireScoringAdmin = async () => {
@@ -46,7 +39,6 @@ const pages: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'connection' },
   {
     path: 'preparation',
-    canActivate: [requireAnalysis],
     loadComponent: () => import('./pages/preparation').then((m) => m.PreparationPage),
   },
   { path: 'products', loadComponent: () => import('./pages/products').then((m) => m.ProductsPage) },
@@ -124,7 +116,9 @@ export const routes: Routes = pages.map((page) =>
   page.loadComponent && !page.path?.startsWith('login')
     ? {
         ...page,
-        canActivate: [requireSession, ...(page.canActivate ?? [])],
+        canActivate: ['connection', 'rules', 'admin/scoring'].includes(page.path ?? '')
+          ? [requireSession, ...(page.canActivate ?? [])]
+          : [requireAnalysis],
         canDeactivate: page.canDeactivate ?? [confirmUnsavedChanges],
       }
     : page,

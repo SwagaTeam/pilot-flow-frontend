@@ -35,6 +35,23 @@ describe('Pilot API transport', () => {
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => http.verify());
+  it('не скачивает HTML под видом PDF', async () => {
+    const result = api.download('/export', 'test.pdf');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    http.expectOne('/api/v1/export').flush(new Blob(['<html>']));
+    await expect(result).rejects.toThrow('Сервер не вернул PDF');
+  });
+  it('показывает причину ошибки подготовки PDF', async () => {
+    const result = api.download('/export', 'test.pdf');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    http
+      .expectOne('/api/v1/export')
+      .flush(new Blob([JSON.stringify({ detail: 'Выберите поток' })]), {
+        status: 422,
+        statusText: 'Ошибка',
+      });
+    await expect(result).rejects.toThrow('Выберите поток');
+  });
   it('sends authentication and the captured revision without converting decimal strings', async () => {
     session.accessToken.mockResolvedValue('local-test-token');
     const body = { revenue: '999999999999999999.123456', rawMaterialCost: null };

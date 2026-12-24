@@ -359,6 +359,7 @@ export type RuleSet = {
 };
 
 export type Identity = {
+  workspaceRole?: 'owner' | 'editor' | 'viewer';
   subject: string;
   displayName: string;
 };

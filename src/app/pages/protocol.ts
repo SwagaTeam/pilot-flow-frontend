@@ -2,6 +2,7 @@ import { TuiInput, TuiButton } from '@taiga-ui/core';
 import { TuiTextarea } from '@taiga-ui/kit';
 import { EditForm } from '../shared/edit-form';
 import { Component, inject } from '@angular/core';
+import { rankingSummary } from '../shared/ranking-summary';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AnalysisStore } from '../core/store';
@@ -30,6 +31,15 @@ export class ProtocolPage {
       protocolNumber: null,
     },
   );
+  summary(): string {
+    const selection = this.store.selection();
+    if (selection && selection.mode !== 'ranked') return '';
+    return rankingSummary(
+      this.store.evaluation()?.families ?? [],
+      (id) => this.store.familyName(id),
+      selection?.familyId,
+    );
+  }
   private readonly etag = this.store.etag();
   async save(): Promise<void> {
     await this.store.save('/protocol', this.draft, this.etag);

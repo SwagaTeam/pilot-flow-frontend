@@ -122,15 +122,38 @@ export class PilotApi {
           }),
         ),
       );
+      if ((await this.readBlob(blob.slice(0, 5))) !== '%PDF-')
+        throw new ApiError('Сервер не вернул PDF. Проверьте готовность документов.');
       const url = URL.createObjectURL(blob);
       const downloadLink = document.createElement('a');
       downloadLink.href = url;
       downloadLink.download = filename;
-      downloadLink.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      document.body.append(downloadLink);
+      try {
+        downloadLink.click();
+      } finally {
+        downloadLink.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      }
     } catch (error) {
+      if (error instanceof ApiError) throw error;
+      if (error instanceof HttpErrorResponse && error.error instanceof Blob) {
+        const problem = await this.readBlob(error.error)
+          .then((text) => JSON.parse(text))
+          .catch(() => null);
+        throw this.error(new HttpErrorResponse({ status: error.status, error: problem }));
+      }
       throw this.error(error);
     }
+  }
+
+  private readBlob(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new ApiError('Не удалось прочитать ответ сервера.'));
+      reader.readAsText(blob);
+    });
   }
 
   private error(error: unknown): ApiError {

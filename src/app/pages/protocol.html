@@ -181,6 +181,19 @@
         </tui-textfield>
       </label>
     </section>
+    @if (store.selection() && summary(); as text) {
+      <button
+        tuiButton
+        type="button"
+        size="s"
+        data-changes
+        appearance="flat"
+        [disabled]="draft.conclusions?.includes(text)"
+        (click)="draft.conclusions = (draft.conclusions ? draft.conclusions + '\n' : '') + text"
+      >
+        Добавить сравнение потоков в выводы
+      </button>
+    }
     <div class="page-actions">
       <a class="text-button" routerLink="/documents">Отмена</a>
       <button

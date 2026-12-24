@@ -46,6 +46,7 @@ export class AnalysisStore {
   readonly etag = signal<string | null>(null);
   readonly writable = computed(
     () =>
+      this.identity()?.workspaceRole !== 'viewer' &&
       this.api.session.authenticated() &&
       this.version()?.state === 'draft' &&
       !!this.etag() &&
@@ -57,6 +58,9 @@ export class AnalysisStore {
   private loadRequestId = 0;
 
   get versionPath(): string {
+    if (this.analysisId.length === 0 || this.versionId.length === 0) {
+      throw new ApiError('Сначала выберите анализ и его версию.');
+    }
     return `/analyses/${this.analysisId}/versions/${this.versionId}`;
   }
 

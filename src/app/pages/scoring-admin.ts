@@ -1,3 +1,4 @@
+import { scoreRows, scoreExpression, ScoreRow } from '../shared/score-table';
 import {
   Component,
   DestroyRef,
@@ -68,6 +69,72 @@ export class ScoringAdminPage {
       this.fields.every(({ id }) => !this.fieldErrors()[id]),
   );
   confirmed = false;
+  readonly scoreRows = scoreRows;
+  readonly terms: Record<string, string> = {
+    value: 'Значение',
+    rank: 'Место',
+    type: 'Код типа',
+    best: 'Максимум',
+  };
+  readonly weights = computed(() => {
+    const parts = this.formulas()?.total.split('+') ?? [];
+    const criteria = this.fields.filter((field) => field.id !== 'total');
+    if (parts.length !== criteria.length) return [];
+    return criteria
+      .map((field, i) => {
+        const [id, weight = '1', ...extra] = parts[i].split('*').map((value) => value.trim());
+        return {
+          ...field,
+          weight,
+          valid: id === field.id && extra.length === 0 && /^\d+(?:\.\d+)?$/.test(weight),
+        };
+      })
+      .filter((row, _, all) => all.every((item) => item.valid));
+  });
+
+  changeWeight(index: number, input: HTMLInputElement): void {
+    const rows = this.weights();
+    const weight = input.value.trim().replace(',', '.');
+    if (/^\d+(?:\.\d+)?$/.test(weight) == false) {
+      input.value = rows[index].weight;
+      this.error.set('Укажите неотрицательный вес критерия.');
+      return;
+    }
+    this.edit(
+      'total',
+      rows
+        .map((row, i) => {
+          const value = i === index ? weight : row.weight;
+          return value === '1' ? row.id : row.id + ' * ' + value;
+        })
+        .join(' + '),
+    );
+  }
+
+  readonly advanced = signal(false);
+
+  updateCell(
+    id: Criterion,
+    index: number,
+    key: 'limit' | 'points' | 'op',
+    input: HTMLInputElement | HTMLSelectElement,
+  ): void {
+    const rows: ScoreRow[] = scoreRows(this.formulas()?.[id] ?? '');
+    const row = rows[index];
+    if (row === undefined) return;
+    const value = input.value.trim().replace(',', '.');
+    if (
+      key !== 'op' &&
+      /^\d+(?:\.\d+)?$/.test(value) === false &&
+      (key !== 'points' || value !== 'empty')
+    ) {
+      input.value = row[key];
+      this.error.set('Введите неотрицательное число. Изменение ячейки отменено.');
+      return;
+    }
+    row[key] = value;
+    this.edit(id, scoreExpression(rows));
+  }
 
   constructor() {
     void this.load();
@@ -118,8 +185,9 @@ export class ScoringAdminPage {
   }
 
   focusFormula(id: Criterion): void {
+    this.advanced.set(true);
     const editor = this.editors().find(({ nativeElement }) => nativeElement.id === id + '-formula');
-    editor?.nativeElement.focus();
+    afterNextRender(() => editor?.nativeElement.focus(), { injector: this.injector });
   }
 
   insertVariable(editor: HTMLTextAreaElement, name: Criterion): void {

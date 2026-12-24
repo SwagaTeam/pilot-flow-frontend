@@ -4,6 +4,7 @@ import { TuiTextarea } from '@taiga-ui/kit';
 import { EditForm } from '../shared/edit-form';
 import { EvidenceEditor } from '../shared/evidence-editor';
 import { Component, inject } from '@angular/core';
+import { rankingSummary } from '../shared/ranking-summary';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, Router } from '@angular/router';
 import { AnalysisStore } from '../core/store';
@@ -44,6 +45,15 @@ export class SelectionPage {
       managerDecisionReference: null,
     },
   );
+  summary(): string {
+    const selection = this.draft;
+    if (selection && selection.mode !== 'ranked') return '';
+    return rankingSummary(
+      this.store.evaluation()?.families ?? [],
+      (id) => this.store.familyName(id),
+      selection?.familyId,
+    );
+  }
   private readonly etag = this.store.etag();
   availability(family: FamilyEvaluation): string {
     if (family.admission === 'excluded') return 'Не выполнены условия участия';

@@ -3,7 +3,9 @@
     title="Мои анализы"
     subtitle="Откройте черновик, чтобы продолжить работу. В принятых решениях можно скачать документы."
   />
-  @if (!creating() && (analyses().length || appliedSearch)) {
+  @if (store.identity()?.workspaceRole === 'viewer') {
+    <p>Только просмотр и скачивание</p>
+  } @else if (!creating() && (analyses().length || appliedSearch)) {
     <button
       tuiButton
       size="m"
@@ -15,7 +17,10 @@
     </button>
   }
 </div>
-@if (creating() || (!busy() && !appliedSearch && !analyses().length)) {
+@if (
+  store.identity()?.workspaceRole !== 'viewer' &&
+  (creating() || (!busy() && !appliedSearch && !analyses().length))
+) {
   <section class="create-analysis">
     <h2>Новый анализ предприятия</h2>
     <small>Например: «Выбор потока — завод Север, декабрь 2026».</small>

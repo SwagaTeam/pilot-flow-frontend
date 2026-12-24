@@ -32817,6 +32817,10 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "workspaceRole": {
+            "type": "string",
+            "enum": ["owner", "editor", "viewer"]
+          },
           "subject": {
             "type": "string",
             "maxLength": 300

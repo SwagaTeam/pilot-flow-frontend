@@ -7,14 +7,15 @@
     [disabled]="!store.writable()"
     (click)="open.set(true)"
   >
-    Вставить таблицу из Excel
+    Добавить вручную или из Excel
   </button>
 } @else {
   <section class="import-panel" aria-labelledby="import-title">
-    <h2 id="import-title">Перенести строки из Excel</h2>
+    <h2 id="import-title">Новая продукция</h2>
     <p>
       Расположите столбцы как в примере. Достаточно первых трёх. Скопируйте до 100 строк из Excel
-      (Ctrl+C) и вставьте в поле ниже (Ctrl+V).
+      (Ctrl+C) и вставьте в любую ячейку (Ctrl+V). Tab перемещает вправо, Enter переходит на
+      следующую строку.
     </p>
     <div class="table-scroll example-sheet">
       <table tuiTable size="m">
@@ -45,20 +46,73 @@
       Если значения нет, оставьте ячейку пустой. Перед добавлением можно проверить все строки.
     </p>
     <form pfEditForm (ngSubmit)="check()">
-      <label>
-        Вставьте скопированные ячейки сюда
-        <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
-          <textarea
-            tuiTextarea
-            [minRows]="3"
-            name="table"
-            [(ngModel)]="text"
-            (ngModelChange)="preview.set(null)"
-            [disabled]="store.saving()"
-            placeholder="Здесь появятся строки из вашей таблицы"
-          ></textarea>
-        </tui-textfield>
-      </label>
+      <div class="table-scroll">
+        <table tuiTable size="m">
+          <thead>
+            <tr>
+              <th tuiTh>№</th>
+              @for (title of columns; track title) {
+                <th tuiTh>{{ title }}</th>
+              }
+              <th tuiTh></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of cells; track row; let i = $index) {
+              <tr>
+                <td tuiTd>{{ i + 1 }}</td>
+                @for (title of columns; track title; let j = $index) {
+                  <td tuiTd style="padding: 2px">
+                    <input
+                      [style.width.rem]="j === 0 ? 14 : 7"
+                      style="
+                        padding: 0.6rem;
+                        border: 1px solid #bacbcf;
+                        border-radius: 4px;
+                        background: transparent;
+                        color: inherit;
+                      "
+                      [attr.data-cell]="i + '-' + j"
+                      [attr.aria-label]="title + ', строка ' + (i + 1)"
+                      [disabled]="store.saving()"
+                      [value]="row[j]"
+                      (input)="row[j] = $any($event.target).value; sync()"
+                      (paste)="paste($event, i, j)"
+                      (keydown.enter)="next($event, i, j)"
+                    />
+                  </td>
+                }
+                <td tuiTd>
+                  <button
+                    tuiButton
+                    type="button"
+                    size="s"
+                    appearance="flat"
+                    [disabled]="store.saving()"
+                    (click)="remove(i)"
+                    [attr.aria-label]="'Удалить строку ' + (i + 1)"
+                  >
+                    ×
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (gridError) {
+        <p role="alert">{{ gridError }}</p>
+      }
+      <button
+        tuiButton
+        type="button"
+        size="s"
+        appearance="flat"
+        [disabled]="store.saving() || cells.length >= (header ? 101 : 100)"
+        (click)="cells.push(emptyRow())"
+      >
+        + Строка
+      </button>
       <label class="check-label">
         <input
           tuiCheckbox

@@ -1,5 +1,5 @@
 import { TuiButton, TuiCheckbox, TuiDataList, TuiInput, TuiNotification } from '@taiga-ui/core';
-import { TuiTextarea, TuiSelect, TuiChevron } from '@taiga-ui/kit';
+import { TuiSelect, TuiChevron } from '@taiga-ui/kit';
 import { ChoiceLabel } from './choice-label';
 import { TuiTable } from '@taiga-ui/addon-table';
 import { Component, inject, signal } from '@angular/core';
@@ -10,7 +10,7 @@ import { Product } from '../core/models';
 import { ApiError } from '../core/api';
 import { EditForm } from './edit-form';
 import { DecimalPipe } from './format';
-import { ProductPaste, parseExcelProducts } from './excel-products';
+import { ProductPaste, parseExcelProducts, readCells, writeCells } from './excel-products';
 
 @Component({
   selector: 'pf-product-import',
@@ -20,7 +20,6 @@ import { ProductPaste, parseExcelProducts } from './excel-products';
     TuiDataList,
     TuiInput,
     TuiNotification,
-    TuiTextarea,
     TuiSelect,
     TuiChevron,
     ChoiceLabel,
@@ -58,6 +57,59 @@ export class ProductImport {
   readonly uncertain = signal(false);
   reviewed = false;
   text = '';
+  readonly columns = ['Название', 'Выручка, ₽', 'Сырьё, ₽', 'Объём', 'Срок, дней', 'В плане'];
+  cells: string[][] = [this.emptyRow()];
+  gridError = '';
+
+  emptyRow(): string[] {
+    return this.columns.map(() => '');
+  }
+
+  sync(): void {
+    this.text = writeCells(this.cells);
+    this.preview.set(null);
+    this.gridError = '';
+    this.changes.dirty.set(this.text.trim().length > 0);
+  }
+
+  remove(index: number): void {
+    this.cells.splice(index, 1);
+    if (this.cells.length === 0) this.cells.push(this.emptyRow());
+    this.sync();
+  }
+
+  paste(event: ClipboardEvent, row: number, column: number): void {
+    const value = event.clipboardData?.getData('text/plain');
+    if (value === undefined || /[\t\r\n]/.test(value) === false) return;
+    event.preventDefault();
+    try {
+      const rows = readCells(value.replace(/\r?\n$/, ''));
+      if (
+        row + rows.length > 100 + Number(this.header) ||
+        rows.some((line) => column + line.length > 6)
+      ) {
+        throw new Error('Диапазон выходит за пределы таблицы. Проверьте столбцы и число строк.');
+      }
+      rows.forEach((line, i) => {
+        const target = (this.cells[row + i] ??= this.emptyRow());
+        line.forEach((cell, j) => (target[column + j] = cell));
+      });
+      this.sync();
+    } catch (error) {
+      this.gridError = (error as Error).message;
+    }
+  }
+
+  next(event: Event, row: number, column: number): void {
+    event.preventDefault();
+    if (row + 1 === this.cells.length && this.cells.length < 100 + Number(this.header))
+      this.cells.push(this.emptyRow());
+    const table = (event.target as HTMLElement).closest('table');
+    requestAnimationFrame(() =>
+      table?.querySelector<HTMLInputElement>(`[data-cell="${row + 1}-${column}"]`)?.focus(),
+    );
+  }
+
   header = false;
   unit = 'piece';
   source = this.store.version()?.data.revenueEvidence.source ?? '';
@@ -114,18 +166,16 @@ export class ProductImport {
       this.store.saving.set(false);
       const remaining = rows.slice(this.completed());
       this.preview.set({ rows: remaining, errors: [] });
-      this.text = remaining
-        .map((row) =>
-          [
-            row.name,
-            row.revenue,
-            row.rawMaterialCost,
-            row.salesVolume,
-            row.calendarDurationDays,
-            row.inProductionPlan === null ? '' : row.inProductionPlan ? 'да' : 'нет',
-          ].join('\t'),
-        )
-        .join('\n');
+      this.cells = remaining.map((row) => [
+        row.name,
+        row.revenue ?? '',
+        row.rawMaterialCost ?? '',
+        row.salesVolume ?? '',
+        row.calendarDurationDays ?? '',
+        row.inProductionPlan === null ? '' : row.inProductionPlan ? 'да' : 'нет',
+      ]);
+      if (this.cells.length === 0) this.cells.push(this.emptyRow());
+      this.text = writeCells(this.cells);
       this.header = false;
       this.changes.dirty.set(remaining.length > 0);
       this.store.notice.set(

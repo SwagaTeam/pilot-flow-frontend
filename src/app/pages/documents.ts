@@ -94,6 +94,8 @@ export class DocumentsPage {
     }
   }
   async loadPreview(): Promise<void> {
+    this.preview.set(null);
+    this.store.error.set(null);
     try {
       const response = await this.store.api.get<ProtocolPreview>(
         `${this.store.versionPath}/protocol-preview`,
@@ -111,12 +113,17 @@ export class DocumentsPage {
     this.store.error.set(null);
     try {
       const decision = this.selected();
+      if (decision === null && this.store.version()?.state === 'fixed') {
+        throw new ApiError(
+          'Дождитесь загрузки утверждённого комплекта или откройте его в списке решений.',
+        );
+      }
       const base = decision
         ? `/analyses/${decision.snapshot.version.analysisId}/decisions/${decision.id}`
         : this.store.versionPath;
       await this.store.api.download(
-        `${base}/export?document=${document}`,
-        `pilot-flow-${document}.pdf`,
+        `${base}/export?document=${document}${decision ? '' : '&draft=' + String(this.store.validation()?.canExportComplete !== true)}`,
+        `pilot-flow-v${decision?.snapshot.version.versionNumber ?? this.store.version()?.versionNumber}-${document}.pdf`,
       );
     } catch (error) {
       this.store.report(error);

@@ -69,7 +69,7 @@
           store.validation()?.canFinalize ? 'Проверка перед подписанием' : 'Проверьте заполнение'
         }}
       </h2>
-      <a routerLink="/protocol">Реквизиты протокола</a>
+      <a routerLink="/protocol">Изменить реквизиты и выводы</a>
       ·
       <a routerLink="/validation">Все замечания ({{ store.validation()?.issues?.length ?? 0 }})</a>
     </div>
@@ -78,6 +78,7 @@
       size="m"
       appearance="secondary-grayscale"
       class="button"
+      [disabled]="store.selection() === null"
       (click)="loadPreview()"
     >
       Проверить комплект
@@ -106,7 +107,7 @@
     size="m"
     appearance="secondary-grayscale"
     class="button"
-    [disabled]="downloading()"
+    [disabled]="downloading() || (selected() === null && store.selection() === null)"
     (click)="download()"
   >
     {{ downloading() ? 'Формируем PDF…' : 'Скачать комплект PDF' }}
@@ -133,7 +134,10 @@
         size="s"
         appearance="flat"
         class="text-button"
-        [disabled]="downloading()"
+        [disabled]="
+          downloading() ||
+          (file.key === 'protocol' && selected() === null && store.selection() === null)
+        "
         (click)="download(file.key)"
       >
         Скачать PDF
@@ -141,7 +145,7 @@
     </div>
   }
 </div>
-@if (!approved) {
+@if (approved == false && (store.identity()?.workspaceRole ?? 'owner') === 'owner') {
   <section class="approval">
     <h2>Утверждение решения</h2>
     @if (!store.validation()?.canFinalize) {
@@ -171,6 +175,7 @@
   </section>
 }
 @if (
+  store.identity()?.workspaceRole !== 'viewer' &&
   store.version()?.state === 'fixed' &&
   (!selected() || selected()?.versionId === store.version()?.id)
 ) {

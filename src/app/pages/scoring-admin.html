@@ -195,9 +195,18 @@
   <form (ngSubmit)="publish()">
     <h2>Баллы по шести критериям</h2>
     <p>
-      Нажмите на поле для редактирования. Введите выражение без знака «=» в начале. Проверьте
-      изменения перед публикацией внизу страницы.
+      Меняйте пороги и баллы прямо в ячейках. Условия проверяются сверху вниз до первого совпадения.
+      Для пропуска оценки выберите «Без оценки».
     </p>
+    <label class="check-label">
+      <input
+        tuiCheckbox
+        type="checkbox"
+        [checked]="advanced()"
+        (change)="advanced.set($any($event.target).checked)"
+      />
+      Показать исходные формулы
+    </label>
     @for (field of fields; track field.id) {
       @if (field.id === 'total') {
         <h2 class="section">Расчёт итогового балла</h2>
@@ -212,7 +221,112 @@
           <small [id]="field.id + '-help'">{{ field.help }}</small>
         </div>
         <div>
-          <tui-textfield tuiTextfieldSize="m" [tuiTextfieldCleaner]="false">
+          @let rows = scoreRows(draft[field.id]);
+          @let weighted = field.id === 'total' && weights().length > 0;
+          @if (weighted) {
+            <table class="score-grid">
+              <thead>
+                <tr>
+                  <th>Критерий</th>
+                  <th>Вес в сумме</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of weights(); track item.id; let i = $index) {
+                  <tr>
+                    <td>{{ item.label }}</td>
+                    <td>
+                      <input
+                        inputmode="decimal"
+                        [attr.aria-label]="'Вес: ' + item.label"
+                        [value]="item.weight"
+                        [disabled]="publishing() || loading()"
+                        (change)="changeWeight(i, $any($event.target))"
+                      />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            <small>
+              Баллы умножаются на вес и складываются. Вес 0 исключает критерий из суммы.
+            </small>
+          }
+          @if (rows.length) {
+            <div class="table-scroll">
+              <table class="score-grid">
+                <thead>
+                  <tr>
+                    <th>Показатель</th>
+                    <th>Условие</th>
+                    <th>Порог</th>
+                    <th>Баллы</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of rows; track $index; let i = $index) {
+                    <tr>
+                      @if (row.variable) {
+                        <td>{{ terms[row.variable] }}</td>
+                        <td>
+                          <select
+                            aria-label="Сравнение"
+                            [disabled]="publishing() || loading()"
+                            (change)="updateCell(field.id, i, 'op', $any($event.target))"
+                          >
+                            @for (op of ['==', '!=', '>', '>=', '<', '<=']; track op) {
+                              <option [value]="op" [selected]="op === row.op">
+                                {{ op === '==' ? '=' : op === '!=' ? '≠' : op }}
+                              </option>
+                            }
+                          </select>
+                        </td>
+                        <td>
+                          @if (row.limit === 'best') {
+                            Максимум
+                          } @else {
+                            <input
+                              aria-label="Порог"
+                              inputmode="decimal"
+                              [disabled]="publishing() || loading()"
+                              [value]="row.limit"
+                              (change)="updateCell(field.id, i, 'limit', $any($event.target))"
+                            />
+                          }
+                        </td>
+                      } @else {
+                        <td colspan="3">
+                          {{ rows.length === 1 ? 'Всегда' : 'В остальных случаях' }}
+                        </td>
+                      }
+                      <td>
+                        <input
+                          [attr.aria-label]="field.label + ' — баллы, строка ' + (i + 1)"
+                          [disabled]="publishing() || loading()"
+                          [value]="row.points === 'empty' ? '' : row.points"
+                          placeholder="Без оценки"
+                          (change)="updateCell(field.id, i, 'points', $any($event.target))"
+                        />
+                        <button
+                          type="button"
+                          [disabled]="publishing() || loading()"
+                          (click)="updateCell(field.id, i, 'points', emptyValue)"
+                        >
+                          Без оценки
+                        </button>
+                        <input #emptyValue type="hidden" value="empty" />
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+          <tui-textfield
+            [style.display]="(rows.length || weighted) && advanced() == false ? 'none' : null"
+            tuiTextfieldSize="m"
+            [tuiTextfieldCleaner]="false"
+          >
             <textarea
               #editor
               tuiTextarea
@@ -234,7 +348,7 @@
           @if (message) {
             <small class="field-error" [id]="field.id + '-error'" role="alert">{{ message }}</small>
           }
-          @if (field.id === 'total') {
+          @if (field.id === 'total' && (advanced() || weighted == false)) {
             <small>Нажмите на критерий, чтобы вставить его в формулу на месте курсора.</small>
             <div class="variables">
               @for (item of fields; track item.id) {
